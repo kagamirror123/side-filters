@@ -1,14 +1,7 @@
 version: 2
 updates:
-  # 個人のリポジトリなので、まとめて 1 本の PR にして通知を減らす
-  - package-ecosystem: npm
-    directory: /
-    schedule:
-      interval: weekly
-    groups:
-      npm:
-        patterns: ["*"]
-
+  # npm の依存は、作者の手元の週次の job（deps-update）が上げて検証し、main へ入れる。
+  # Dependabot は Actions だけを、まとめて 1 本の PR にする（個人のリポジトリなので通知を減らす）
   - package-ecosystem: github-actions
     directory: /
     schedule:
