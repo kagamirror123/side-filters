@@ -3,7 +3,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { createShadowRootUi } from "wxt/utils/content-script-ui/shadow-root";
 import { defineContentScript } from "wxt/utils/define-content-script";
 import { createPlacement, type Placement } from "@/lib/lifecycle";
-import { attachHost, type Slot } from "@/lib/placement";
+import { attachHost, rhsColumns, type Slot } from "@/lib/placement";
 import { loadSettings, watchSettings, type Settings } from "@/lib/settings";
 import { detectTheme, isTransparent } from "@/lib/theme";
 import { Card } from "./Card";
@@ -78,35 +78,55 @@ function alignTop(host: HTMLElement, target: Element): Alignment {
 }
 
 /**
+ * grid のカードを置く列を Grid の実寸から求め、--columns に入れる。置ける列が無ければ false。
+ *
+ * 測る前に --columns を外して既定（1 / -1）へ戻す。前の幅で決めた列がいまの Grid の範囲外だと、
+ * Grid に暗黙の列が足されて実寸がずれるため
+ */
+function chooseColumns(host: HTMLElement, rcnt: Element, centerCol: Element): boolean {
+  host.style.removeProperty("--columns");
+  const style = getComputedStyle(rcnt);
+  const columns = rhsColumns({
+    tracks: style.gridTemplateColumns.split(" ").map(Number.parseFloat).filter(Number.isFinite),
+    gap: Number.parseFloat(style.columnGap) || 0,
+    left: rcnt.getBoundingClientRect().left + (Number.parseFloat(style.paddingLeft) || 0),
+    centerRight: centerCol.getBoundingClientRect().right,
+  });
+  if (columns === null) return false;
+  host.style.setProperty("--columns", columns);
+  return true;
+}
+
+/**
  * 置いた場所にカードが収まっているかを実測し、収まらなければ隠す。
  *
  * 幅が狭いときとズームを上げたとき、Google の Grid は列を減らす一方で #center_col は
- * 652px のまま自分の領域からはみ出す。すると span 7 / -2 の列は検索結果の上に重なる
+ * 652px のまま自分の領域からはみ出す。すると右カラムの列は検索結果の上に重なる
  * （2026-09-04 に 1440px/125%・200% と 1000〜1100px で実測）。
  * #rhs も狭いと幅 0 に潰れる。どちらも「重ねるくらいなら出さない」で扱う
  */
 const MIN_CARD_WIDTH = 240;
 
 function checkFit(host: HTMLElement, alignment: Alignment | null): boolean {
+  const rcnt = document.querySelector("#rcnt");
   const centerCol = document.querySelector("#center_col");
-  if (!centerCol) return false;
+  if (!rcnt || !centerCol) return false;
 
   // 隠している間は箱を持たないので、測る間だけ必ず出す（カード内の実寸判定と同じやり方）
-  const hidden = host.dataset.fit;
   delete host.dataset.fit;
-  // 隠している間は上端を揃えられないので、出したこの時点で揃え直す
-  if (hidden !== undefined) alignment?.align();
+  const placed = host.dataset.slot !== "grid" || chooseColumns(host, rcnt, centerCol);
+  // 列が変わると行も変わりうる。隠していた間は揃えられてもいない。測る前に上端を揃え直す
+  alignment?.align();
   const box = host.getBoundingClientRect();
   const center = centerCol.getBoundingClientRect();
-  if (hidden !== undefined) host.dataset.fit = hidden;
 
   // 検索結果より右にあり、読める幅があり、画面からはみ出さないこと。1px は端数の許容
   const fits =
+    placed &&
     box.width >= MIN_CARD_WIDTH &&
     box.left >= center.right - 1 &&
     box.right <= document.documentElement.clientWidth + 1;
-  if (fits) delete host.dataset.fit;
-  else host.dataset.fit = "collides";
+  if (!fits) host.dataset.fit = "collides";
   return fits;
 }
 

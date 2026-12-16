@@ -15,7 +15,10 @@
 }
 
 /*
- * #rhs が無いときは #rcnt の Grid に自前の列を足す。#rhs と同じ列に着地する（実測: w=372）。
+ * #rhs が無いときは #rcnt の Grid に自前の列を足す。#rhs と同じ列に着地する。
+ * 列の切り方は SERP の版で違うので、content script が Grid の実寸から求めて --columns に入れる
+ * （36px × 20 列の版では 15 / -2、検索結果 / 溝 / 右カラムが 1 列ずつの版では 4 / -2）。
+ * 既定の 1 / -1 は、どの版でも Grid の外に列を足さない値。列を測る間だけこれに戻す。
  * 既定の stretch だと host が #center_col と同じ高さまで伸びるので、上に寄せる。
  *
  * #center_col が全列を取る SERP では、カードは次の行（検索結果の下）に落ちる。
@@ -23,7 +26,7 @@
  * #center_col の上端との差を実測して --top-offset に入れる（同じ行に入るときは 0）
  */
 :host([data-slot="grid"]) {
-  grid-column: span 7 / -2 !important;
+  grid-column: var(--columns, 1 / -1) !important;
   align-self: start !important;
   margin-top: var(--top-offset, 0px) !important;
 }

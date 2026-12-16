@@ -33,6 +33,41 @@ export function canUseWideSlot({
   return hasFullWidthTopBlock && lastColumnWidth >= CARD_WIDTH;
 }
 
+export interface GridMetrics {
+  /** #rcnt の各列の幅（getComputedStyle の grid-template-columns を px で読んだもの） */
+  tracks: number[];
+  /** 列の間隔 */
+  gap: number;
+  /** 最初の列の左端の x 座標 */
+  left: number;
+  /** #center_col の右端の x 座標 */
+  centerRight: number;
+}
+
+/**
+ * Google が右カラムに使う列を、Grid の実寸から求める（grid-column の値）。
+ *
+ * 列の切り方は SERP の版で違う。36px × 20 列の版では右カラムが後ろの 7 列、
+ * 「検索結果 / 溝 / 右カラム」が 1 列ずつの版では後ろから 2 番目の 1 列になる。
+ * どちらも「検索結果の右隣の 1 列が溝、その次から右余白の手前までが右カラム」なので、
+ * 列の番号を決め打ちせず、検索結果の右端から数える。
+ * 右カラムに使える列が無ければ null
+ */
+export function rhsColumns({ tracks, gap, left, centerRight }: GridMetrics): string | null {
+  let x = left;
+  const starts = tracks.map((width) => {
+    const start = x;
+    x += width + gap;
+    return start;
+  });
+  // 検索結果の右端より右で始まる最初の列が溝。1px は端数の許容
+  const gutter = starts.findIndex((start) => start >= centerRight - 1);
+  // 最後の列は右余白。溝と右余白の間に列が残っていなければ置けない
+  if (gutter === -1 || gutter + 1 > tracks.length - 2) return null;
+  // 列 i（0 始まり）の左の線は i + 1 番
+  return `${gutter + 2} / -2`;
+}
+
 /**
  * カードの置き場所。SERP の骨格が見つからなければ null（壊れた表示を出すより出さない）。
  * wide が真なら、条件が揃っているときだけ右上の空きを使う
