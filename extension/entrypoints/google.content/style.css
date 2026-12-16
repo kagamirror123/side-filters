@@ -37,9 +37,14 @@
  *
  * grid-row で行を指定するのは駄目だった。Google の要素は grid-row: auto なので、
  * こちらが行を明示的に取ると相手が次の行へ押し出され、ページ全体が下にずれる（実測）。
- * 負のマージンなら行の取り合いが起きず、Google の要素にも触らずに済む
+ * 負のマージンなら行の取り合いが起きず、Google の要素にも触らずに済む。
+ *
+ * order で Grid の並びの最後に回す。DOM では #center_col の直後（#rhs より前）に入るので、
+ * そのままだと自動配置が「カード（いちばん右の列）→ #rhs（それより左の列）」の順になり、
+ * 左へ戻れない #rhs が次の行（検索結果の下）へ押し出される
  */
 :host([data-slot="wide"]) {
+  order: 1 !important;
   grid-column: -2 / -1 !important;
   align-self: start !important;
   justify-self: start !important;
