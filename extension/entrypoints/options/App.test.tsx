@@ -6,6 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultSettings, loadSettings, type Settings } from "@/lib/settings";
 import { installI18n } from "@/testing/setup";
 import { App } from "./App";
+import { applyTheme } from "./theme";
 
 afterEach(cleanup);
 
@@ -158,6 +159,14 @@ describe("プリセットの編集", () => {
     await userEvent.keyboard("{Backspace}");
     await userEvent.tab();
     expect(count.value).toBe("3");
+  });
+
+  it("既定に戻すと、画面の配色も戻る", async () => {
+    applyTheme("dark");
+    show({ theme: "dark" });
+    expect(document.body.dataset.mode).toBe("dark");
+    await userEvent.click(screen.getByRole("button", { name: "Restore defaults" }));
+    expect(document.body.dataset.mode).toBe("light");
   });
 
   it("同じ期間のプリセットは 2 つ持てないと示し、保存もしない", async () => {

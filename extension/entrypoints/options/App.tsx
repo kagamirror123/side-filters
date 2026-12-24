@@ -462,7 +462,15 @@ export function App({ initial }: { initial: Settings }) {
       </section>
 
       <footer className="page-foot">
-        <Button variant="secondary" size="sm" onClick={() => update(defaultSettings())}>
+        <Button
+          variant="secondary"
+          size="sm"
+          onClick={() => {
+            const next = defaultSettings();
+            applyTheme(next.theme);
+            update(next);
+          }}
+        >
           {t("optionsReset")}
         </Button>
       </footer>
