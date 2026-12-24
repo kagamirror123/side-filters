@@ -210,8 +210,9 @@ export default defineContentScript({
       render();
     };
 
-    // Google はタブ切替を pushState で行うことがある
-    ctx.addEventListener(window, "wxt:locationchange", update);
+    // Google はタブ切替を pushState で行うことがある。
+    // このイベントは URL が変わる直前に来るので、次のタスクで新しい URL を読む
+    ctx.addEventListener(window, "wxt:locationchange", () => ctx.setTimeout(update, 0));
     // 設定画面での変更は開いている SERP にも即反映する（配置の変更も含む）
     ctx.onInvalidated(
       watchSettings((next) => {
