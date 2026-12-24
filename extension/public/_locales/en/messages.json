@@ -291,6 +291,10 @@
     "message": "Quotation marks cannot be used here. Words with spaces are quoted for you.",
     "description": "Validation error shown under the exclusion field"
   },
+  "exclusionErrorUnbalanced": {
+    "message": "The search has an unclosed quotation mark. Close it before excluding words.",
+    "description": "Validation error shown when the search itself has an unclosed quotation mark"
+  },
   "exclusionErrorDuplicate": {
     "message": "That word is already excluded.",
     "description": "Validation error shown when the same exclusion is entered twice"

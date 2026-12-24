@@ -187,7 +187,12 @@ function ExclusionField({ url }: { url: string }) {
     go(withQuery(url, addExclusion(query, draft)));
   };
 
-  const message = problem === "quote" ? t("exclusionErrorQuote") : t("exclusionErrorDuplicate");
+  const message =
+    problem === "quote"
+      ? t("exclusionErrorQuote")
+      : problem === "unbalanced"
+        ? t("exclusionErrorUnbalanced")
+        : t("exclusionErrorDuplicate");
 
   return (
     <form className="exclusions" onSubmit={submit}>

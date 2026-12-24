@@ -73,12 +73,14 @@ function stripLeadingMinus(word: string): string {
 }
 
 /** 除外語として受け付けられない理由。受け付けられるなら null */
-export type ExclusionProblem = "empty" | "quote" | "duplicate";
+export type ExclusionProblem = "empty" | "quote" | "unbalanced" | "duplicate";
 
 export function checkExclusion(query: string, word: string): ExclusionProblem | null {
   const text = stripLeadingMinus(word);
   if (text === "") return "empty";
   if (text.includes('"')) return "quote";
+  // 閉じていない引用の後ろに足すと、除外ではなく引用句の一部になる
+  if (!isBalanced(query)) return "unbalanced";
   const value = normalizeWord(word);
   if (value === null) return "empty";
   return getExclusions(query).includes(value) ? "duplicate" : null;

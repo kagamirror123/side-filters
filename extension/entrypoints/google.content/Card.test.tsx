@@ -183,6 +183,18 @@ describe("除外欄", () => {
     }
   });
 
+  it("検索語の引用符が閉じていなければ理由を出して受け付けない", async () => {
+    const nav = captureNavigation();
+    try {
+      show(BASE.replace("q=typescript", "q=foo+%22bar"));
+      await userEvent.type(screen.getByRole("textbox"), "baz{Enter}");
+      expect(nav.href).toBe("");
+      expect(screen.getByRole("alert").textContent).toContain("unclosed quotation mark");
+    } finally {
+      nav.restore();
+    }
+  });
+
   it("すでに除外している語は理由を出して受け付けない", async () => {
     const nav = captureNavigation();
     try {

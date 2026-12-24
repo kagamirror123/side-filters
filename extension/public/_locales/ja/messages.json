@@ -291,6 +291,10 @@
     "message": "引用符は使えません。空白を含む語は自動で囲みます。",
     "description": "Validation error shown under the exclusion field"
   },
+  "exclusionErrorUnbalanced": {
+    "message": "検索語の引用符が閉じていません。閉じてから除外してください。",
+    "description": "Validation error shown when the search itself has an unclosed quotation mark"
+  },
   "exclusionErrorDuplicate": {
     "message": "その語はすでに除外しています。",
     "description": "Validation error shown when the same exclusion is entered twice"

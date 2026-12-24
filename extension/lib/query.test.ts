@@ -99,6 +99,10 @@ describe("checkExclusion", () => {
     expect(checkExclusion("java", '"machine learning"')).toBe("quote");
     expect(checkExclusion("java", 'foo "bar"')).toBe("quote");
   });
+  it("検索語の引用符が閉じていなければ unbalanced（足すと引用句の中に入る）", () => {
+    expect(checkExclusion('foo "bar', "baz")).toBe("unbalanced");
+    expect(checkExclusion('foo "bar', "")).toBe("empty");
+  });
   it("すでに除外していれば duplicate", () => {
     expect(checkExclusion("java -js", "js")).toBe("duplicate");
     expect(checkExclusion('java -"machine learning"', "machine learning")).toBe("duplicate");
