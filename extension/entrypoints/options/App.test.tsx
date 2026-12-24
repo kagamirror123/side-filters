@@ -143,6 +143,23 @@ describe("プリセットの編集", () => {
     expect((await loadSettings()).terms).toEqual([]);
   });
 
+  it("数を消して打ち直せる。空の間は前の数のままにする", async () => {
+    show({ terms: [{ label: "Half", qdr: "m6" }], langs: [] });
+    const count = screen.getByLabelText("Number") as HTMLInputElement;
+    await userEvent.click(count);
+    await userEvent.keyboard("{End}{Backspace}");
+    expect(count.value).toBe("");
+    await userEvent.keyboard("3");
+    expect(count.value).toBe("3");
+    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Saved"));
+    expect((await loadSettings()).terms).toEqual([{ label: "Half", qdr: "m3" }]);
+
+    // 空のまま離れたら、いまの数に戻す
+    await userEvent.keyboard("{Backspace}");
+    await userEvent.tab();
+    expect(count.value).toBe("3");
+  });
+
   it("同じ期間のプリセットは 2 つ持てないと示し、保存もしない", async () => {
     show({
       terms: [

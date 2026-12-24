@@ -1,4 +1,4 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type ComponentProps, type ReactNode } from "react";
 import { Button } from "@cloudflare/kumo/components/button";
 import { Input } from "@cloudflare/kumo/components/input";
 import { Select } from "@cloudflare/kumo/components/select";
@@ -98,6 +98,30 @@ function Cell({ name, span, error, children }: CellProps) {
         </span>
       ) : null}
     </div>
+  );
+}
+
+/** 数の欄。打っている間は文字のまま持ち、1 以上の数になったときだけ伝える */
+function CountInput({
+  count,
+  onCount,
+  ...props
+}: ComponentProps<typeof Input> & { count: number; onCount: (count: number) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  return (
+    <Input
+      {...props}
+      type="number"
+      autoComplete="off"
+      min={1}
+      value={draft ?? String(count)}
+      onChange={(event) => {
+        setDraft(event.target.value);
+        const next = Math.floor(Number(event.target.value));
+        if (next >= 1) onCount(next);
+      }}
+      onBlur={() => setDraft(null)}
+    />
   );
 }
 
@@ -313,17 +337,11 @@ export function App({ initial }: { initial: Settings }) {
               </Cell>
               <Cell name={t("optionsFieldCount")} span="count">
                 {(field) => (
-                  <Input
+                  <CountInput
                     {...field}
-                    type="number"
-                    autoComplete="off"
-                    min={1}
                     aria-label={t("optionsFieldCount")}
-                    value={String(parts.count)}
-                    onChange={(event) => {
-                      const count = Math.max(1, Math.floor(Number(event.target.value) || 1));
-                      editTerm(index, { qdr: formatQdr({ ...parts, count }) });
-                    }}
+                    count={parts.count}
+                    onCount={(count) => editTerm(index, { qdr: formatQdr({ ...parts, count }) })}
                   />
                 )}
               </Cell>
