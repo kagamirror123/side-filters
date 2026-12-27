@@ -11,3 +11,6 @@ node_modules/
 # wxt submit init が作る、Chrome ウェブストアのサービスアカウント鍵入りの設定
 .env.submit
 .env*.local
+
+# ストアの画像の元になる画面写真。1枚が大きく、撮り直せるので入れない（docs/STORE.md）
+assets/store-src/shots/

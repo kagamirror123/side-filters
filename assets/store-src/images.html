@@ -1,0 +1,416 @@
+<!doctype html>
+<!--
+  ストアの画像。1枚ずつ描く: images.html#en-1（en-1〜5・ja-1〜5・promo・marquee）
+  # を付けずに開くと、全部を並べて見られる
+-->
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>ストアの画像</title>
+    <style>
+      :root {
+        --navy: #041e49; /* バーの「押してある」の文字の色 */
+        --on: #d3e3fd; /* バーの「押してある」の塗り */
+        --font: "Helvetica Neue", Arial, "Hiragino Sans", sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #fff;
+      }
+      .image {
+        position: relative;
+        overflow: hidden;
+        font-family: var(--font);
+        -webkit-font-smoothing: antialiased;
+      }
+
+      /* ---- スクリーンショット 1280×800。上に見出しの帯、下は画面を端まで ---- */
+      .shot {
+        width: 1280px;
+        height: 800px;
+        background: #fff;
+      }
+      .band {
+        position: absolute;
+        inset: 0 0 auto;
+        height: 256px;
+        background: var(--navy);
+        color: #fff;
+      }
+      .band h1 {
+        position: absolute;
+        left: 64px;
+        top: 36px;
+        height: 104px;
+        margin: 0;
+        display: flex;
+        align-items: center;
+        font-size: 68px;
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.022em;
+        white-space: pre;
+      }
+      .band .second {
+        position: absolute;
+        left: 64px;
+        right: 64px;
+        top: 158px;
+        height: 64px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        margin: 0;
+        color: #b9cff5;
+        font-size: 32px;
+        font-weight: 500;
+        line-height: 1.2;
+        letter-spacing: -0.005em;
+        white-space: nowrap;
+      }
+      :lang(ja) .band h1,
+      .band h1:lang(ja) {
+        font-size: 64px;
+        letter-spacing: -0.01em;
+      }
+      :lang(ja) .band .second {
+        font-size: 30px;
+        letter-spacing: 0;
+      }
+
+      /* 見出しの文に入れるボタン。バーの「押してある」姿を、そのまま大きくしたもの */
+      .button {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.2em 0.46em;
+        border-radius: 99em;
+        background: var(--on);
+        color: var(--navy);
+        font-weight: 700;
+        line-height: 1.1;
+        letter-spacing: -0.015em;
+      }
+      .button.off {
+        background: none;
+        box-shadow: inset 0 0 0 0.045em #7f9ccf;
+        color: var(--on);
+      }
+      .second .button {
+        font-size: 40px;
+        padding: 0.24em 0.62em;
+      }
+
+      .screen {
+        position: absolute;
+        overflow: hidden;
+      }
+      .screen img {
+        position: absolute;
+        display: block;
+      }
+      .shot .screen {
+        left: 0;
+        top: 256px;
+        width: 1280px;
+        height: 544px;
+      }
+      /* 押す前と押した後。帯と同じ色の柱で分けると、文字が途中で切れても別の画面と分かる */
+      .shot .screen.left {
+        width: 634px;
+      }
+      .shot .screen.right {
+        left: 646px;
+        width: 634px;
+      }
+      .split {
+        background: var(--navy) !important;
+      }
+      /* ---- プロモタイル 440×280 とマーキー 1400×560。検索欄と、押したボタン ---- */
+      .promo {
+        width: 440px;
+        height: 280px;
+        background: var(--navy);
+        color: #fff;
+      }
+      .promo h1 {
+        position: absolute;
+        left: 32px;
+        top: 28px;
+        margin: 0;
+        font-size: 38px;
+        font-weight: 700;
+        line-height: 1.1;
+        letter-spacing: -0.022em;
+        white-space: nowrap;
+      }
+      .promo p {
+        position: absolute;
+        left: 33px;
+        top: 73px;
+        margin: 0;
+        color: #b9cff5;
+        font-size: 20px;
+        font-weight: 500;
+        line-height: 1.2;
+        white-space: nowrap;
+      }
+      .promo .field {
+        position: absolute;
+        left: 32px;
+        right: -60px;
+        top: 122px;
+        height: 58px;
+        border-radius: 99em;
+        background: #fff;
+      }
+      .promo .field svg {
+        position: absolute;
+        left: 19px;
+        top: 15px;
+        width: 28px;
+        height: 28px;
+      }
+      .promo .buttons {
+        position: absolute;
+        left: 32px;
+        top: 194px;
+        display: flex;
+        gap: 9px;
+        font-size: 35px;
+        white-space: nowrap;
+      }
+      .promo .buttons .button {
+        padding: 0.24em 0.6em;
+      }
+      .promo.wide {
+        width: 1400px;
+        height: 560px;
+      }
+      .promo.wide h1 {
+        left: 64px;
+        top: 46px;
+        font-size: 88px;
+      }
+      .promo.wide p {
+        left: 67px;
+        top: 148px;
+        font-size: 44px;
+      }
+      .promo.wide .field {
+        left: 64px;
+        right: -120px;
+        top: 236px;
+        height: 122px;
+      }
+      .promo.wide .field svg {
+        left: 42px;
+        top: 32px;
+        width: 58px;
+        height: 58px;
+      }
+      .promo.wide .buttons {
+        left: 64px;
+        top: 384px;
+        gap: 20px;
+        font-size: 84px;
+      }
+
+      .pointer {
+        position: absolute;
+        filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.28));
+      }
+    </style>
+  </head>
+  <body>
+    <script>
+      /* 拡張の呼び名。変えるのはここだけ */
+      const NAME = "Quick Filter";
+
+      /* 英語の「1年」のボタンの名前。実物の画面のボタンと同じ語にする */
+      const YEAR = "1 year";
+
+      /* 見出しは、文字と [ボタン] の並び。off は押していない姿 */
+      const on = (label) => ({ label });
+      const off = (label) => ({ label, off: true });
+
+      /*
+       * 画面写真の指定。写真を差し替えるときは shots/ の同じ名前のファイルを置き換える。
+       * 数は撮ったときの CSS px（倍率を掛ける前）。x・y は切り出す左上、right は切り出す右端、
+       * view は撮ったときの窓の幅。中身の左端 edge が、見出しの左端（64px）に揃うように拡大率を決める
+       */
+      const serp = (src, crop) => ({ src: `shots/${src}.png`, view: 1440, edge: 162.5, ...crop });
+      const options = (src, crop) => ({
+        src: `shots/${src}.png`,
+        view: 1280,
+        edge: 200,
+        right: 1128.9,
+        ...crop,
+      });
+
+      const IMAGES = {
+        "en-1": {
+          title: ["Filter Google results in one click"],
+          second: [on(YEAR), on("English"), on("No social")],
+          screens: [serp("en-1", { y: 98, right: 1066 })],
+          pointer: [929, 173],
+        },
+        "en-2": {
+          title: [on(YEAR), " hides older pages"],
+          second: ["Tools → Any time → Past year, in one click"],
+          screens: [serp("en-2", { y: 102, right: 797 })],
+          pointer: [536, 172],
+        },
+        "en-3": {
+          title: [on("No social"), " hides social posts"],
+          second: "split",
+          screens: [
+            serp("en-3a", { y: 180, edge: 107, right: 582 }),
+            serp("en-3b", { y: 180, edge: 107, right: 582 }),
+          ],
+        },
+        "en-4": {
+          title: ["Add ", on("2 weeks"), " or ", on("Korean")],
+          second: ["Set your own times, languages and sites to leave out"],
+          screens: [options("en-4", { y: 422, right: 1218 })],
+        },
+        "en-5": {
+          title: ["Show it ", off("Above"), " or ", on("Beside")],
+          second: ["Follows Google’s light and dark themes"],
+          screens: [serp("en-5", { y: 88, right: 1281 })],
+        },
+        "ja-1": {
+          title: ["Google 検索を、1クリックで絞り込む"],
+          second: [on("1年"), on("日本語"), on("SNS 抜き")],
+          screens: [serp("ja-1", { y: 98, right: 1050 })],
+          pointer: [758, 173],
+        },
+        "ja-2": {
+          title: [on("1年"), " で、古いページが消える"],
+          second: ["ツール → 期間指定なし → 1年以内 の3回が、1回に"],
+          screens: [serp("ja-2", { y: 100, right: 870 })],
+          pointer: [463, 173],
+        },
+        "ja-3": {
+          title: [on("SNS 抜き"), " で、SNS の投稿が消える"],
+          second: "split",
+          screens: [
+            serp("ja-3a", { y: 180, right: 637.5 }),
+            serp("ja-3b", { y: 180, right: 637.5 }),
+          ],
+        },
+        "ja-4": {
+          title: [on("2週間"), " も ", on("韓国語"), " も足せる"],
+          second: ["期間・言語・外すサイトを、自分用に変えられます"],
+          screens: [options("ja-4", { y: 392 })],
+        },
+        "ja-5": {
+          title: [off("上"), " にも ", on("右"), " にも置ける"],
+          second: ["明るい画面にも、暗い画面にも合います"],
+          screens: [serp("ja-5", { y: 88, edge: 107, right: 1345 })],
+        },
+        promo: { buttons: [on(YEAR), on("No social")] },
+        marquee: { buttons: [on(YEAR), on("English"), on("No social")] },
+      };
+
+      const SPLIT = {
+        en: ["Before: TikTok, Instagram", "After: both gone"],
+        ja: ["押す前: Instagram が並ぶ", "押した後: Instagram なし"],
+      };
+      const POINTER = `<path d="M6 14V4a2 2 0 0 1 4 0v5a2 2 0 0 1 4 0v1a2 2 0 0 1 4 0v1a2 2 0 1 1 4 0v3a8 8 0 0 1-8 8h-2c-2.800 0-4.500-.860-5.990-2.340l-3.600-3.600a2 2 0 0 1 2.830-2.820z" fill="#fff"/><path d="M10 9v2.500M14 10v1.500M18 11v1.500"/>`;
+
+      const html = (part) =>
+        typeof part === "string"
+          ? `<span>${part}</span>`
+          : `<span class="button${part.off ? " off" : ""}">${part.label}</span>`;
+      const problems = (window.problems = []);
+
+      function screen(crop, kind, width) {
+        const scale = (width - 64) / (crop.right - crop.edge);
+        const x = crop.edge - 64 / scale;
+        const box = document.createElement("div");
+        box.className = `screen ${kind}`;
+        const image = new Image();
+        image.src = crop.src;
+        image.style.cssText = `width:${crop.view * scale}px;left:${-x * scale}px;top:${-crop.y * scale}px`;
+        image.onerror = () => problems.push(`${crop.src} が無い`);
+        /* 等倍で書き出したときに、写真を引き伸ばすことになっていないか */
+        image.onload = () =>
+          image.naturalWidth < crop.view * scale &&
+          problems.push(
+            `${crop.src} の解像度が足りない（幅 ${Math.ceil(crop.view * scale)}px 以上で撮る）`,
+          );
+        box.append(image);
+        box.scale = scale;
+        box.x = x;
+        return box;
+      }
+
+      function draw(name) {
+        const spec = IMAGES[name];
+        const lang = name.slice(0, 2) === "ja" ? "ja" : "en";
+        const root = document.createElement("section");
+        root.lang = lang;
+        root.className = "image shot";
+        const second =
+          spec.second === "split"
+            ? SPLIT[lang]
+                .map(
+                  (label, i) => `<span style="position:absolute;left:${i * 646}px">${label}</span>`,
+                )
+                .join("")
+            : spec.second.map(html).join("");
+        root.innerHTML = `<header class="band"><h1>${spec.title.map(html).join("")}</h1><p class="second">${second}</p></header>`;
+        const split = spec.screens.length === 2;
+        const screens = spec.screens.map((crop, i) =>
+          screen(crop, split ? ["left", "right"][i] : "", split ? 634 : 1280),
+        );
+        if (split) root.classList.add("split");
+        root.append(...screens);
+        if (spec.pointer) {
+          const [{ scale, x }] = screens;
+          const [px, py] = spec.pointer;
+          screens[0].insertAdjacentHTML(
+            "beforeend",
+            `<svg class="pointer" viewBox="0 0 24 24" width="64" height="64" style="left:${(px - x) * scale - 21}px;top:${(py - spec.screens[0].y) * scale - 5}px" fill="none" stroke="#1f1f1f" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round">${POINTER}</svg>`,
+          );
+        }
+        return root;
+      }
+
+      function promo(name) {
+        const root = document.createElement("section");
+        root.lang = "en";
+        root.className = `image promo${name === "marquee" ? " wide" : ""}`;
+        root.innerHTML = `<h1>${NAME}</h1><p>for Google Search™</p>
+          <div class="field"><svg viewBox="0 0 24 24" fill="none" stroke="#041e49" stroke-width="2.600" stroke-linecap="round"><circle cx="10.500" cy="10.500" r="6.500"/><path d="M15.500 15.500 21 21"/></svg></div>
+          <div class="buttons">${IMAGES[name].buttons.map(html).join("")}</div>`;
+        return root;
+      }
+
+      const only = location.hash.slice(1);
+      if (only)
+        document.body.append(only === "promo" || only === "marquee" ? promo(only) : draw(only));
+      else {
+        document.body.style.cssText =
+          "display:grid;grid-template-columns:repeat(2,1280px);gap:32px;padding:32px;background:#888;width:max-content";
+        for (const name of [
+          "en-1",
+          "ja-1",
+          "en-2",
+          "ja-2",
+          "en-3",
+          "ja-3",
+          "en-4",
+          "ja-4",
+          "en-5",
+          "ja-5",
+        ])
+          document.body.append(draw(name));
+        document.body.append(promo("promo"), promo("marquee"));
+      }
+    </script>
+  </body>
+</html>
