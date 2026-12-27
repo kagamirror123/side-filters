@@ -229,6 +229,8 @@ export default defineContentScript({
       // 差し込んだ時点では body の背景色がまだ決まっていないことがあるので、毎回見直す
       ui.shadowHost.dataset.theme = currentTheme();
       if (target?.mode !== "top") return checkFit(ui.shadowHost, alignment);
+      // 右のカードを隠していた印が残っていると、上に移してもバーが出ない
+      delete ui.shadowHost.dataset.fit;
       alignment?.align();
       return true;
     };

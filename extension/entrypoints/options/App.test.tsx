@@ -1,12 +1,13 @@
 // @vitest-environment happy-dom
 // つかんで並べ替える動きとメニューの位置は実 Chrome で確かめる（docs/DESIGN.md）
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, render, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { defaultSettings, loadSettings, type Settings } from "@/lib/settings";
 import { installI18n } from "@/testing/setup";
 import { App } from "./App";
+import { useStore } from "./store";
 import { applyTheme } from "./theme";
 
 afterEach(cleanup);
@@ -248,6 +249,14 @@ describe("既定に戻す", () => {
     await saved();
     expect(await loadSettings()).toEqual({ ...defaultSettings(), ...before });
     expect(button("Restore defaults")).toBeTruthy();
+  });
+
+  it("道具などで続けて戻しても、最初に戻す前の設定へ返せる", () => {
+    const { result } = renderHook(() => useStore({ ...defaultSettings(), sites: [] }));
+    act(() => result.current.reset());
+    act(() => result.current.reset());
+    act(() => result.current.undo?.());
+    expect(result.current.settings.sites).toEqual([]);
   });
 
   it("画面の配色もすぐ戻る", async () => {

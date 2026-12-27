@@ -95,7 +95,8 @@ export function useStore(initial: Settings): Store {
   );
 
   const reset = useCallback(() => {
-    setBefore(current.current);
+    // 続けて戻しても、最初に戻す前の設定を控えておく
+    setBefore((kept) => kept ?? current.current);
     put(toDraft(defaultSettings()));
   }, [put]);
 
