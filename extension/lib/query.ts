@@ -108,6 +108,55 @@ export function removeExclusion(query: string, value: string): string {
   return build(tokenize(query).filter((token) => !(token.negated && token.value === value)));
 }
 
+/** -site:example.com の形なら、そのサイト。違えば null */
+function excludedSite(token: Token): string | null {
+  if (!token.negated) return null;
+  return /^site:(.+)$/i.exec(token.value)?.[1]?.toLowerCase() ?? null;
+}
+
+/** 登録したサイトがひとつ残らず除外されているか。SNS 抜きのオン・オフはこれで決まる */
+export function excludesSites(query: string, sites: readonly string[]): boolean {
+  const excluded = new Set(tokenize(query).map(excludedSite));
+  return sites.length > 0 && sites.every((site) => excluded.has(site));
+}
+
+/** 登録したサイトの除外を、足りない分だけ足す / その分だけ消す */
+export function setSites(query: string, sites: readonly string[], on: boolean): string {
+  if (!isBalanced(query)) return query;
+  const tokens = tokenize(query);
+  if (on) {
+    const excluded = new Set(tokens.map(excludedSite));
+    const missing = sites.filter((site) => !excluded.has(site));
+    return build([...tokens, ...missing.map((site) => toToken(`-site:${site}`))]);
+  }
+  return build(
+    tokens.filter((token) => {
+      const site = excludedSite(token);
+      return site === null || !sites.includes(site);
+    }),
+  );
+}
+
+/** 除外する語のうち、登録したサイトの分を除いたもの */
+export function getWordExclusions(query: string, sites: readonly string[]): string[] {
+  return tokenize(query)
+    .filter((token) => token.negated && !sites.includes(excludedSite(token) ?? ""))
+    .map((token) => token.value);
+}
+
+/**
+ * 除外とフレーズをまとめて外す。外すものが無ければ元のまま返す。
+ * 引用符が閉じていない検索語と、除外しか無い検索語（外すと空になる）には触らない
+ */
+export function clearQuery(query: string): string {
+  if (!isBalanced(query)) return query;
+  const tokens = tokenize(query);
+  const positives = tokens.filter((token) => !token.negated);
+  if (positives.length === 0) return query;
+  if (positives.length === tokens.length && !isPhrase(query)) return query;
+  return setPhrase(build(positives), false);
+}
+
 /**
  * フレーズを使えるか、使えないならなぜか。
  * - single: 1 語だけ。囲んでも「完全一致」とほぼ同じことしかせず、控えが重複する

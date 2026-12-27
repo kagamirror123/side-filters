@@ -1,14 +1,18 @@
 import { describe, expect, it } from "vitest";
 import {
   addExclusion,
-  checkExclusion,
   canPhrase,
-  phraseAvailability,
+  checkExclusion,
+  clearQuery,
+  excludesSites,
   getExclusions,
+  getWordExclusions,
   isBalanced,
   isPhrase,
+  phraseAvailability,
   removeExclusion,
   setPhrase,
+  setSites,
   tokenize,
 } from "./query";
 
@@ -192,5 +196,53 @@ describe("isPhrase / setPhrase", () => {
     for (const q of ["java site:example.com", 'java "machine learning"', 'java "x']) {
       expect(setPhrase(q, true)).toBe(q);
     }
+  });
+});
+
+describe("SNS 抜き（サイトの除外）", () => {
+  const sites = ["x.com", "tiktok.com"];
+
+  it("足りない分だけ足す", () => {
+    expect(setSites("cat", sites, true)).toBe("cat -site:x.com -site:tiktok.com");
+    expect(setSites("cat -site:tiktok.com", sites, true)).toBe("cat -site:tiktok.com -site:x.com");
+  });
+
+  it("外すときは登録した分だけを消し、ほかの除外と語順は残す", () => {
+    const query = "cat -foo -site:x.com -site:example.com -site:tiktok.com dog";
+    expect(setSites(query, sites, false)).toBe("cat -foo -site:example.com dog");
+  });
+
+  it("ひとつ残らず除外されているときだけオンとみなす", () => {
+    expect(excludesSites("cat -site:X.com -site:tiktok.com", sites)).toBe(true);
+    expect(excludesSites("cat -site:x.com", sites)).toBe(false);
+    expect(excludesSites("cat site:x.com site:tiktok.com", sites)).toBe(false);
+    expect(excludesSites("cat", [])).toBe(false);
+  });
+
+  it("引用符が閉じていない検索語には触らない", () => {
+    expect(setSites('cat "dog', sites, true)).toBe('cat "dog');
+  });
+
+  it("除外の語から、登録したサイトの分だけを除ける", () => {
+    expect(getWordExclusions("cat -foo -site:x.com -site:example.com", sites)).toEqual([
+      "foo",
+      "site:example.com",
+    ]);
+  });
+});
+
+describe("clearQuery", () => {
+  it("除外とフレーズをまとめて外す", () => {
+    expect(clearQuery('"machine learning" -foo -site:x.com')).toBe("machine learning");
+  });
+
+  it("外すものが無ければ、打ったとおりに残す", () => {
+    for (const query of ["cat  dog", 'cat "big dog"', "cat OR dog site:example.com"]) {
+      expect(clearQuery(query)).toBe(query);
+    }
+  });
+
+  it("除外しか無いときと、引用符が閉じていないときは触らない", () => {
+    for (const query of ["-foo", 'cat "dog -foo']) expect(clearQuery(query)).toBe(query);
   });
 });
