@@ -1,6 +1,6 @@
 {
   "name": "side-filters",
-  "version": "1.0.3",
+  "version": "2.0.0",
   "private": true,
   "description": "Google 検索結果に期間・言語・検索語の絞り込みを出す Chrome 拡張",
   "type": "module",
