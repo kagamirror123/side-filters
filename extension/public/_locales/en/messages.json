@@ -31,61 +31,9 @@
     "message": "Any language",
     "description": "Leading option that clears the language filter"
   },
-  "termDay": {
-    "message": "24 hours",
-    "description": "Default time option: qdr=d"
-  },
-  "termWeek": {
-    "message": "Week",
-    "description": "Default time option: qdr=w"
-  },
-  "termMonth": {
-    "message": "Month",
-    "description": "Default time option: qdr=m"
-  },
-  "termHalfYear": {
-    "message": "6 months",
-    "description": "Default time option: qdr=m6"
-  },
-  "termYear": {
-    "message": "Year",
-    "description": "Default time option: qdr=y"
-  },
-  "termThreeYears": {
-    "message": "3 years",
-    "description": "Default time option: qdr=y3"
-  },
-  "langJapanese": {
-    "message": "Japanese",
-    "description": "Default language option: lr=lang_ja"
-  },
-  "langEnglish": {
-    "message": "English",
-    "description": "Default language option: lr=lang_en"
-  },
   "optionsHeading": {
     "message": "Side Filters",
     "description": "Heading of the settings page"
-  },
-  "optionsLede": {
-    "message": "Choose the chips that appear beside your Google results. Changes are saved automatically and apply to open result pages right away.",
-    "description": "Intro paragraph on the settings page"
-  },
-  "optionsTermsHeading": {
-    "message": "Time presets",
-    "description": "Heading of the time preset editor"
-  },
-  "optionsLangsHeading": {
-    "message": "Language presets",
-    "description": "Heading of the language preset editor"
-  },
-  "optionsShowLangs": {
-    "message": "Show the language section",
-    "description": "Switch that hides or shows the whole language section on the card"
-  },
-  "optionsFieldLabel": {
-    "message": "Label",
-    "description": "Input label for the text shown on a chip"
   },
   "optionsFieldCount": {
     "message": "Number",
@@ -95,85 +43,37 @@
     "message": "Unit",
     "description": "Select label for the unit of a time preset"
   },
-  "optionsFieldCode": {
-    "message": "Language code",
-    "description": "Input label for a Google language code"
-  },
-  "optionsAddTerm": {
-    "message": "Add a time preset",
-    "description": "Button that appends a row to the time presets"
-  },
-  "optionsAddLang": {
-    "message": "Add a language preset",
-    "description": "Button that appends a row to the language presets"
-  },
-  "optionsMoveUp": {
-    "message": "Move up",
-    "description": "Accessible name of the reorder button"
-  },
-  "optionsMoveDown": {
-    "message": "Move down",
-    "description": "Accessible name of the reorder button"
-  },
-  "optionsRemove": {
-    "message": "Remove",
-    "description": "Accessible name of the delete-row button"
-  },
   "optionsReset": {
     "message": "Restore defaults",
     "description": "Button that replaces all presets with the defaults"
   },
-  "optionsErrorLabel": {
-    "message": "Enter a label",
-    "description": "Validation error for an empty chip label"
-  },
-  "optionsErrorCode": {
-    "message": "Use a code like lang_ja",
-    "description": "Validation error for a malformed language code"
-  },
-  "optionsEmptyTerms": {
-    "message": "No time presets. The card shows only “Any time”.",
-    "description": "Shown when the time preset list is empty"
-  },
-  "optionsEmptyLangs": {
-    "message": "No language presets. The card shows only “Any language”.",
-    "description": "Shown when the language preset list is empty"
-  },
   "unitHour": {
-    "message": "hours",
-    "description": "Time unit: qdr=h"
+    "message": "hour",
+    "description": "期間の単位（1 のとき）"
   },
   "unitDay": {
-    "message": "days",
-    "description": "Time unit: qdr=d"
+    "message": "day",
+    "description": "期間の単位（1 のとき）"
   },
   "unitWeek": {
-    "message": "weeks",
-    "description": "Time unit: qdr=w"
+    "message": "week",
+    "description": "期間の単位（1 のとき）"
   },
   "unitMonth": {
-    "message": "months",
-    "description": "Time unit: qdr=m"
+    "message": "month",
+    "description": "期間の単位（1 のとき）"
   },
   "unitYear": {
-    "message": "years",
-    "description": "Time unit: qdr=y"
-  },
-  "optionsAppearanceHeading": {
-    "message": "Appearance",
-    "description": "Heading of the theme setting"
+    "message": "year",
+    "description": "期間の単位（1 のとき）"
   },
   "optionsThemeLabel": {
-    "message": "Theme",
-    "description": "Select label for the theme setting"
-  },
-  "optionsThemeDescription": {
-    "message": "Applies to this settings page. The card beside search results follows Google's own theme.",
-    "description": "Helper text under the theme select"
+    "message": "This page’s theme",
+    "description": "設定画面の配色の見出し"
   },
   "themeSystem": {
     "message": "System",
-    "description": "Theme option that follows the operating system"
+    "description": "OS の設定に従う配色"
   },
   "themeLight": {
     "message": "Light",
@@ -182,10 +82,6 @@
   "themeDark": {
     "message": "Dark",
     "description": "Theme option"
-  },
-  "optionsCardHeading": {
-    "message": "Card",
-    "description": "Heading of the settings that change the card on search results"
   },
   "sectionQuery": {
     "message": "Search terms",
@@ -221,10 +117,6 @@
       }
     }
   },
-  "optionsShowQuery": {
-    "message": "Show the search-term section",
-    "description": "Switch that hides or shows the search-term section on the card"
-  },
   "toggleVerbatimHelp": {
     "message": "Search the words exactly as typed, without synonyms or spelling variants.",
     "description": "Tooltip on the verbatim chip"
@@ -246,46 +138,12 @@
     "description": "Tooltip on the phrase chip for a one-word query"
   },
   "optionsPlacementHeading": {
-    "message": "Where the card appears",
-    "description": "Heading of the placement setting"
-  },
-  "placementResults": {
-    "message": "Beside the results",
-    "description": "Placement option: the default position"
-  },
-  "placementResultsDetail": {
-    "message": "Always the same spot, at the top of the results column. When an AI Overview fills the first row, the card sits below it.",
-    "description": "Explanation of the default placement"
-  },
-  "placementWide": {
-    "message": "Top right when there is room",
-    "description": "Placement option: use the empty band beside a full-width block"
-  },
-  "placementWideDetail": {
-    "message": "Moves up beside an AI Overview, into the empty band on its right. Only when the first row is filled edge to edge and the window is wide enough (about 1750px) — otherwise it falls back to the position above, so the card is not always in the same place. That band is outside Google's own columns, so it sits further from the results.",
-    "description": "Explanation and trade-offs of the wide placement"
-  },
-  "placementResultsAlt": {
-    "message": "The card sits in the second row, to the right of the results",
-    "description": "Alt text of the default placement diagram"
-  },
-  "placementWideAlt": {
-    "message": "The card sits in the first row, to the right of the full-width block",
-    "description": "Alt text of the wide placement diagram"
+    "message": "Where it appears",
+    "description": "出す場所の見出し"
   },
   "termCustom": {
-    "message": "Custom range set in Google",
-    "description": "Shown under the time options when the URL carries Google's own custom date range"
-  },
-  "termCustomDates": {
-    "message": "Custom range set in Google: $DATES$",
-    "description": "Same as termCustom, with the range from the URL",
-    "placeholders": {
-      "dates": {
-        "content": "$1",
-        "example": "8/1/2026 – 8/31/2026"
-      }
-    }
+    "message": "Custom range",
+    "description": "Google の「期間を指定」が効いていて、日付が読めないときの控え"
   },
   "exclusionErrorQuote": {
     "message": "Quotation marks cannot be used here. Words with spaces are quoted for you.",
@@ -308,37 +166,373 @@
     "description": "Save status on the settings page"
   },
   "optionsSaveFailed": {
-    "message": "Could not save. Your changes are still on this page.",
-    "description": "Save error on the settings page"
+    "message": "Couldn’t save",
+    "description": "保存に失敗したとき"
   },
   "optionsSaveRetry": {
     "message": "Try again",
-    "description": "Button that retries a failed save"
+    "description": "失敗した保存をやり直すボタン"
   },
   "optionsSavedWithErrors": {
-    "message": "Saved. Rows with errors were left out.",
-    "description": "Save status when some rows failed validation and were not stored"
-  },
-  "optionsErrorDuplicateTerm": {
-    "message": "Another preset already uses this length",
-    "description": "Validation error for two time presets with the same qdr value"
-  },
-  "optionsErrorDuplicateLang": {
-    "message": "Another preset already uses this code",
-    "description": "Validation error for two language presets with the same code"
+    "message": "Saved (repeated times left out)",
+    "description": "同じ長さの期間があり、1 つだけ保存したとき"
   },
   "optionsRemoveNamed": {
-    "message": "Remove “$LABEL$”",
-    "description": "Accessible name of the delete-row button, including the row's label",
+    "message": "Remove “$NAME$”",
+    "description": "× の読み上げ名",
     "placeholders": {
-      "label": {
+      "name": {
         "content": "$1",
-        "example": "Week"
+        "example": "1 week"
       }
     }
   },
-  "optionsSaveStatusLabel": {
-    "message": "Save status",
-    "description": "Accessible name of the live region that announces the save status"
+  "termName": {
+    "message": "$COUNT$ $UNIT$",
+    "description": "期間の名前。数と単位をつなぐ",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "6"
+      },
+      "unit": {
+        "content": "$2",
+        "example": "months"
+      }
+    }
+  },
+  "termOneHour": {
+    "message": "Hour",
+    "description": "数が 1 の期間の名前。英語は 1.x と同じく数を付けない"
+  },
+  "termOneWeek": {
+    "message": "Week",
+    "description": "数が 1 の期間の名前。英語は 1.x と同じく数を付けない"
+  },
+  "termOneMonth": {
+    "message": "Month",
+    "description": "数が 1 の期間の名前。英語は 1.x と同じく数を付けない"
+  },
+  "termOneYear": {
+    "message": "Year",
+    "description": "数が 1 の期間の名前。英語は 1.x と同じく数を付けない"
+  },
+  "unitHours": {
+    "message": "hours",
+    "description": "期間の単位（2 以上）"
+  },
+  "unitDays": {
+    "message": "days",
+    "description": "期間の単位（2 以上）"
+  },
+  "unitWeeks": {
+    "message": "weeks",
+    "description": "期間の単位（2 以上）"
+  },
+  "unitMonths": {
+    "message": "months",
+    "description": "期間の単位（2 以上）"
+  },
+  "unitYears": {
+    "message": "years",
+    "description": "期間の単位（2 以上）"
+  },
+  "langChineseSimplified": {
+    "message": "Chinese (Simplified)",
+    "description": "lr=lang_zh-CN の名前"
+  },
+  "langChineseTraditional": {
+    "message": "Chinese (Traditional)",
+    "description": "lr=lang_zh-TW の名前"
+  },
+  "toggleSns": {
+    "message": "No social",
+    "description": "登録したサイトをまとめて外す控え"
+  },
+  "toggleSnsHelp": {
+    "message": "Leaves out every site listed in the settings.",
+    "description": "SNS 抜きの説明"
+  },
+  "toggleSnsUnavailable": {
+    "message": "Not available here because the search has an unclosed quotation mark.",
+    "description": "引用符が閉じていないときの SNS 抜きの説明"
+  },
+  "moreFilters": {
+    "message": "More filters",
+    "description": "完全一致・フレーズ・除外する語をまとめたメニューのボタン"
+  },
+  "moreFiltersActive": {
+    "message": "More filters $COUNT$",
+    "description": "もっと絞るの中で効いている数を添えた名前",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "1"
+      }
+    }
+  },
+  "clearAll": {
+    "message": "Clear all",
+    "description": "絞り込みをまとめて外すリンク"
+  },
+  "exclusionHint": {
+    "message": "Type a word",
+    "description": "バーのメニューの除外欄のプレースホルダ"
+  },
+  "optionsAutosave": {
+    "message": "Changes save automatically",
+    "description": "まだ何も変えていないときの保存の状態"
+  },
+  "placementTop": {
+    "message": "Above",
+    "description": "出す場所の選択肢: タブの下のバー"
+  },
+  "placementTopDetail": {
+    "message": "A one-row bar under the tabs",
+    "description": "「上」の説明"
+  },
+  "placementTopAlt": {
+    "message": "The filters sit in one row under the search result tabs",
+    "description": "「上」の見本の読み上げ"
+  },
+  "placementResults": {
+    "message": "Beside",
+    "description": "出す場所の選択肢: 検索結果の右のカード"
+  },
+  "placementResultsDetail": {
+    "message": "A card to the right of the results, below an AI Overview if there is one",
+    "description": "「右」の説明"
+  },
+  "placementResultsAlt": {
+    "message": "The filter card sits to the right of the results, below the AI Overview",
+    "description": "「右」の見本の読み上げ"
+  },
+  "placementWide": {
+    "message": "Top right if there’s room",
+    "description": "出す場所の選択肢: AI による概要の右の空き"
+  },
+  "placementWideDetail": {
+    "message": "Beside an AI Overview in windows about 1750px or wider. Otherwise same as Beside",
+    "description": "「空きがあれば右上」の説明"
+  },
+  "placementWideAlt": {
+    "message": "In a wide window, the filter card sits to the right of the AI Overview",
+    "description": "「空きがあれば右上」の見本の読み上げ"
+  },
+  "optionsAiOverview": {
+    "message": "AI Overview",
+    "description": "見本の中の、AI による概要の枠の見出し"
+  },
+  "optionsItemsHeading": {
+    "message": "What it shows",
+    "description": "出すものの見出し"
+  },
+  "optionsItemsHint": {
+    "message": "Click to edit, drag to reorder",
+    "description": "出すものの見出しの横の説明"
+  },
+  "optionsEditHint": {
+    "message": "Edit or reorder",
+    "description": "期間のピルのツールチップ"
+  },
+  "optionsMoveHint": {
+    "message": "Reorder",
+    "description": "言語のピルのツールチップ"
+  },
+  "optionsMoveBefore": {
+    "message": "Earlier",
+    "description": "1 つ前へ動かすボタン"
+  },
+  "optionsMoveAfter": {
+    "message": "Later",
+    "description": "1 つ後ろへ動かすボタン"
+  },
+  "optionsTermsNote": {
+    "message": "Always shown",
+    "description": "期間には表示の切り替えが無いことの説明"
+  },
+  "optionsTermsAdd": {
+    "message": "Add a time",
+    "description": "足せる期間の並びの読み上げ名"
+  },
+  "optionsTermsOther": {
+    "message": "Other length",
+    "description": "候補に無い長さを足すボタン"
+  },
+  "optionsTermsEmpty": {
+    "message": "No times yet. Only “Any time” is shown.",
+    "description": "期間が 1 つも無いとき"
+  },
+  "optionsLangsAdd": {
+    "message": "Add a language",
+    "description": "足せる言語の並びの読み上げ名"
+  },
+  "optionsLangsOther": {
+    "message": "More languages",
+    "description": "残りの言語の一覧を開くボタン"
+  },
+  "optionsLangsEmpty": {
+    "message": "No languages yet. Only “Any language” is shown.",
+    "description": "言語が 1 つも無いとき"
+  },
+  "optionsSitesNote": {
+    "message": "Sites to leave out",
+    "description": "SNS 抜きの説明と、サイトの並びの読み上げ名"
+  },
+  "optionsSitesEmpty": {
+    "message": "No sites yet, so “No social” isn’t shown.",
+    "description": "サイトが 1 つも無いとき"
+  },
+  "optionsSitesField": {
+    "message": "Add a site to leave out",
+    "description": "サイトの入力欄の読み上げ名"
+  },
+  "optionsSitesAdd": {
+    "message": "Add",
+    "description": "サイトを足すボタン"
+  },
+  "optionsSitesCountOne": {
+    "message": "1 site",
+    "description": "SNS 抜きを出さないときに示す件数（1 件）"
+  },
+  "optionsSitesCount": {
+    "message": "$COUNT$ sites",
+    "description": "SNS 抜きを出さないときに示す件数",
+    "placeholders": {
+      "count": {
+        "content": "$1",
+        "example": "7"
+      }
+    }
+  },
+  "optionsMoreDetail": {
+    "message": "Verbatim, phrase, exclude words",
+    "description": "もっと絞るの中身"
+  },
+  "optionsResetDone": {
+    "message": "Defaults restored",
+    "description": "既定に戻した直後の表示"
+  },
+  "optionsUndo": {
+    "message": "Undo",
+    "description": "既定に戻す前の設定に返すボタン"
+  },
+  "optionsEditNamed": {
+    "message": "Edit “$NAME$”",
+    "description": "ピルの読み上げ名",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "1 week"
+      }
+    }
+  },
+  "optionsMoveNamed": {
+    "message": "Reorder “$NAME$”",
+    "description": "並べ替えだけできるピルの読み上げ名",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "1 week"
+      }
+    }
+  },
+  "optionsAddNamed": {
+    "message": "Add “$NAME$”",
+    "description": "候補の読み上げ名",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "1 week"
+      }
+    }
+  },
+  "optionsMoved": {
+    "message": "Moved “$NAME$” to position $POSITION$",
+    "description": "並べ替えたときの読み上げ",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "1 week"
+      },
+      "position": {
+        "content": "$2",
+        "example": "2"
+      }
+    }
+  },
+  "optionsAdded": {
+    "message": "Added “$NAME$”",
+    "description": "足したときの読み上げ",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "1 week"
+      }
+    }
+  },
+  "optionsRemoved": {
+    "message": "Removed “$NAME$”",
+    "description": "消したときの読み上げ",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "1 week"
+      }
+    }
+  },
+  "optionsTermRepeated": {
+    "message": "“$NAME$” is repeated, so only one is shown",
+    "description": "同じ名前の期間が 2 つあるとき",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "1 week"
+      }
+    }
+  },
+  "optionsTermSame": {
+    "message": "“$NAME$” is the same length as “$OTHER$”, so only one is shown",
+    "description": "名前は違うが同じ長さの期間があるとき",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "12 months"
+      },
+      "other": {
+        "content": "$2",
+        "example": "1 year"
+      }
+    }
+  },
+  "optionsTermExists": {
+    "message": "“$NAME$” is already listed.",
+    "description": "足そうとした長さがもうあるとき",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "1 week"
+      }
+    }
+  },
+  "optionsSiteInvalid": {
+    "message": "“$TEXT$” isn’t a site. Use a form like example.com.",
+    "description": "サイトの形でない入力",
+    "placeholders": {
+      "text": {
+        "content": "$1",
+        "example": "twitter"
+      }
+    }
+  },
+  "optionsSiteExists": {
+    "message": "$NAME$ is already listed.",
+    "description": "足そうとしたサイトがもうあるとき",
+    "placeholders": {
+      "name": {
+        "content": "$1",
+        "example": "x.com"
+      }
+    }
   }
 }

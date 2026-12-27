@@ -1,302 +1,104 @@
 /*
- * 設定画面のレイアウトだけ。色・字送り・部品の見た目は kumo のトークンに任せる。
- * SERP のカードと違い、ここは拡張自身のページなので OS の配色設定（data-mode）に従う。
+ * 設定画面。色と形は検索結果のバーから取る: つないだピル、選択中は薄い青の塗りと太字、入力欄は面より一段沈める。
+ * 明暗は light-dark() だけで切り替える。html の color-scheme を theme.ts が書き換える
  */
+
+:root {
+  color-scheme: light dark;
+
+  --page: light-dark(#f1f4f9, #17181b);
+  --surface: light-dark(#ffffff, #22242a);
+  --field: light-dark(#eef2f8, #17181b);
+  --field-hover: light-dark(#e3e9f3, #101114);
+  --fg: light-dark(#1f1f1f, #e8e8e8);
+  --fg-muted: light-dark(#4d5156, #bdc1c6);
+  --line: light-dark(#d2d2d2, #444746);
+  /* 選択中の塗り。バーと同じ値 */
+  --tonal: light-dark(#d3e3fd, #004a77);
+  --on-tonal: light-dark(#041e49, #c2e7ff);
+  --primary: light-dark(#0b57d0, #a8c7fa);
+  --on-primary: light-dark(#ffffff, #062e6f);
+  --focus: light-dark(#1a73e8, #99c3ff);
+  --danger: light-dark(#b3261e, #f2b8b5);
+  --danger-fill: light-dark(#fce8e6, #4b1d1a);
+  --outline: light-dark(#747775, #8e918f);
+
+  /* 見本の灰色 */
+  --ghost: light-dark(#eceef2, #32343b);
+  --ghost-fill: light-dark(#f5f7fa, #2a2c32);
+  --ghost-line: light-dark(#e2e4e9, #3a3d44);
+  --ghost-strong: light-dark(#5f6368, #c4c7cc);
+  --ghost-strong-2: light-dark(#dde1e8, #3f424a);
+
+  --font: system-ui, "Hiragino Sans", "Yu Gothic UI", Meiryo, sans-serif;
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+  --shadow:
+    0 1px 2px light-dark(rgb(0 0 0 / 0.12), rgb(0 0 0 / 0.5)),
+    0 6px 20px light-dark(rgb(0 0 0 / 0.14), rgb(0 0 0 / 0.45));
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+/* 上に貼り付く帯と見本の分。キーボードで戻ったときに、フォーカスした所がその下に隠れないようにする */
+html {
+  scroll-padding-top: 316px;
+}
+
+/* 背の低い窓では、見本は貼り付けない */
+@media (max-height: 560px) {
+  html {
+    scroll-padding-top: 72px;
+  }
+}
 
 body {
   margin: 0;
-  background: var(--color-kumo-base);
-  color: var(--text-color-kumo-default);
+  background: var(--page);
+  color: var(--fg);
+  font: 14px/1.5 var(--font);
+  -webkit-font-smoothing: antialiased;
 }
 
-.page {
-  box-sizing: border-box;
-  display: flex;
-  flex-direction: column;
-  gap: 32px;
-  max-width: 720px;
-  margin: 0 auto;
-  padding: 40px 24px 64px;
-}
-
-.page-head {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.page-title {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-}
-
-.page-lede {
-  margin: 0;
-  max-width: 60ch;
-  color: var(--text-color-kumo-subtle);
-  line-height: 1.6;
-}
-
-/*
- * 保存の状態。変化に気付ける程度には出しつつ、目立たせすぎない。
- * 高さを固定して、出入りで下の内容がずれないようにする
- */
-.save-status {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 26px;
-  margin: 0;
-  font-size: 12.5px;
-  color: var(--text-color-kumo-subtle);
-}
-
-.save-status[data-state="error"] {
-  color: var(--text-color-kumo-danger);
-}
-
-.section {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-/* スイッチが並ぶセクションは、間を詰めて 1 つのまとまりに見せる */
-.section:has(> button[role="switch"]) {
-  gap: 12px;
-}
-
-.section-heading {
-  margin: 0;
-  font-size: 15px;
-  font-weight: 600;
-}
-
-.rows-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-/* 列見出しは 1 度だけ。行ごとの入力欄には aria-label が付く */
-.rows-head {
-  display: flex;
-  gap: 12px;
-  /* 行の操作ボタンぶんを空けて、見出しと入力欄の左端を揃える */
-  padding-right: 116px;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-color-kumo-subtle);
-}
-
-.rows {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
+h1,
+h2,
+h3,
+p,
+ul {
   margin: 0;
   padding: 0;
+}
+
+ul {
   list-style: none;
 }
 
-/* 検証メッセージが出た行だけ背が高くなるので、上端で揃える */
-.row {
-  display: flex;
-  align-items: start;
-  gap: 12px;
-}
-
-.cells {
-  display: flex;
-  flex: 1;
-  align-items: start;
-  gap: 12px;
-  min-width: 0;
-}
-
-.cell {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-/* 列見出しが見えているあいだは、各欄の見出しは要らない */
-.cell-name {
-  display: none;
-  font-size: 12px;
-  font-weight: 500;
-  color: var(--text-color-kumo-subtle);
-}
-
-/* kumo の入力欄は枠線ではなく ring（box-shadow）で縁を描くので、その色を差し替える */
-.cell[data-invalid] input {
-  --tw-ring-color: var(--color-kumo-danger);
-}
-
-.cell-error {
-  font-size: 12px;
-  line-height: 1.4;
-  color: var(--text-color-kumo-danger);
-}
-
-/* ラベルは伸ばし、数と単位は内容ぶん。列見出しと同じ幅の指定を共有する */
-.cell-label {
-  flex: 1;
-  min-width: 0;
-}
-
-.cell-count {
-  flex: none;
-  width: 88px;
-}
-
-.cell-unit {
-  flex: none;
-  width: 128px;
-}
-
-.cell-code {
-  flex: none;
-  width: 200px;
-}
-
-.row-actions {
-  display: flex;
-  flex: none;
-  gap: 4px;
-}
-
-/* 補足つきの選択欄。行の中ではないので幅は単独で決める */
-.cell-theme {
-  max-width: 320px;
-}
-
-.empty {
+button,
+input,
+select {
   margin: 0;
-  max-width: 60ch;
-  color: var(--text-color-kumo-subtle);
-  line-height: 1.6;
+  color: inherit;
+  font: inherit;
 }
 
-.page-foot {
-  display: flex;
-  padding-top: 8px;
-}
-
-/* 横に並べきれない幅では、列見出しをやめて各欄に見出しを戻す */
-@media (max-width: 640px) {
-  .rows-head {
-    display: none;
-  }
-
-  .rows {
-    gap: 20px;
-  }
-
-  .row {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .cells {
-    flex-wrap: wrap;
-  }
-
-  .cell-name {
-    display: block;
-  }
-
-  .row-actions {
-    justify-content: flex-end;
-  }
-}
-
-/* カードを出す場所の選択。図と説明を並べたカード型のラジオ */
-.choices {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-  gap: 12px;
-  margin: 0;
+button {
   padding: 0;
   border: 0;
-}
-
-.choice {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  grid-template-rows: auto auto;
-  align-items: start;
-  gap: 4px 12px;
-  padding: 14px;
-  border: 1px solid var(--color-kumo-line);
-  border-radius: 10px;
+  background: none;
   cursor: pointer;
 }
 
-.choice:hover {
-  background: var(--color-kumo-fill);
+.icon {
+  flex: none;
+  display: block;
 }
 
-.choice:has(input:checked) {
-  border-color: var(--color-kumo-brand);
-  background: var(--color-kumo-tint);
-}
-
-.choice:has(input:focus-visible) {
-  outline: 2px solid var(--color-kumo-focus);
+:focus-visible {
+  outline: 2px solid var(--focus);
   outline-offset: 2px;
-}
-
-.choice input {
-  grid-row: 1;
-  margin: 2px 0 0;
-  accent-color: var(--color-kumo-brand);
-}
-
-.diagram {
-  grid-column: 2;
-  width: 100%;
-  max-width: 200px;
-  height: auto;
-}
-
-/*
- * 図の形は currentColor で描く。kumo の面のトークンはライトとダークで明度が反転するため、
- * どちらでも文字色に対する濃さが変わらない描き方にしている
- */
-
-/* 1 行目を全幅で占める枠（AI による概要など）。囲みだと分かるように線だけで描く */
-.d-block {
-  fill: none;
-  stroke: currentColor;
-  stroke-opacity: 0.28;
-}
-
-.d-content {
-  fill: currentColor;
-  fill-opacity: 0.16;
-}
-
-.d-card {
-  fill: var(--color-kumo-brand);
-}
-
-.choice-text {
-  grid-column: 2;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.choice-title {
-  font-weight: 600;
-}
-
-.choice-detail {
-  color: var(--text-color-kumo-subtle);
-  font-size: 12.5px;
-  line-height: 1.6;
 }
 
 .sr-only {
@@ -306,4 +108,875 @@ body {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* ---------------------------------------------------------------- 題と保存の状態 */
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.brand h1 {
+  font-size: 20px;
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: -0.005em;
+}
+
+.save {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--fg-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+/* 保存できなかったとき。上の帯に貼り付いているので、どこまでスクロールしていても見える */
+.save[data-state="error"] {
+  min-height: 32px;
+  padding: 0 4px 0 10px;
+  border-radius: 9999px;
+  background: var(--danger-fill);
+  color: var(--danger);
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.save button {
+  min-height: 24px;
+  margin-left: 4px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  background: var(--danger);
+  color: var(--danger-fill);
+  font-weight: 600;
+}
+
+.save button:hover {
+  background: color-mix(in srgb, var(--danger) 86%, var(--danger-fill));
+}
+
+/* 名前や操作に添える短い言葉 */
+.note {
+  color: var(--fg-muted);
+  font-size: 13px;
+  line-height: 20px;
+}
+
+/* ---------------------------------------------------------------- ボタン */
+
+.icon-button {
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  /* 行の数だけ並ぶので、文字より一段薄くする（面に対して 4.5 以上） */
+  color: light-dark(#666b70, #a4a8ae);
+  transition: background-color 120ms ease-out;
+}
+
+.icon-button:hover {
+  background: color-mix(in srgb, currentColor 12%, transparent);
+  color: var(--fg);
+}
+
+/* 端の行では動かせない。消さずに薄くして、行ごとの位置を揃えたままにする */
+.icon-button[aria-disabled] {
+  background: none;
+  color: light-dark(#666b70, #a4a8ae);
+  opacity: 0.35;
+  cursor: default;
+}
+
+.text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 9999px;
+  color: var(--primary);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background-color 120ms ease-out;
+}
+
+.text-button:hover {
+  background: color-mix(in srgb, var(--primary) 9%, transparent);
+}
+
+/* ---------------------------------------------------------------- スイッチ */
+
+.switch {
+  position: relative;
+  flex: none;
+  display: inline-block;
+  width: 44px;
+  height: 24px;
+}
+
+.switch input {
+  appearance: none;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 2px solid var(--outline);
+  border-radius: 9999px;
+  background: transparent;
+  cursor: pointer;
+  transition:
+    background-color 160ms var(--ease),
+    border-color 160ms var(--ease);
+}
+
+.switch input:checked {
+  border-color: var(--primary);
+  background: var(--primary);
+}
+
+.switch-thumb {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  display: grid;
+  place-items: center;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: var(--outline);
+  color: transparent;
+  pointer-events: none;
+  transition:
+    transform 160ms var(--ease),
+    background-color 160ms var(--ease);
+}
+
+.switch input:checked + .switch-thumb {
+  background: var(--on-primary);
+  color: var(--primary);
+  transform: translateX(20px) scale(1.286);
+}
+
+.switch-thumb .icon {
+  transform: scale(0.78);
+}
+
+/* ---------------------------------------------------------------- つないだピル */
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 9999px;
+  background: var(--surface);
+}
+
+.segment {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 30px;
+  padding: 0 14px;
+  font-size: 13px;
+  line-height: 20px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.segment + .segment {
+  border-left: 1px solid var(--line);
+}
+
+.segment:first-child {
+  border-radius: 9999px 0 0 9999px;
+}
+
+.segment:last-child {
+  border-radius: 0 9999px 9999px 0;
+}
+
+.segment:hover {
+  background: color-mix(in srgb, var(--fg) 6%, transparent);
+}
+
+.segment input {
+  position: absolute;
+  inset: 0;
+  appearance: none;
+  border-radius: inherit;
+  cursor: pointer;
+}
+
+.segment:has(:focus-visible) {
+  z-index: 1;
+}
+
+.segment span::after {
+  content: attr(data-text);
+  display: block;
+  height: 0;
+  font-weight: 700;
+  visibility: hidden;
+  overflow: hidden;
+}
+
+/* 選択中。塗りに加えて字を太くする（バーと同じ） */
+.segment:has(:checked) {
+  background: var(--tonal);
+  color: var(--on-tonal);
+  font-weight: 700;
+}
+
+/* ---------------------------------------------------------------- 開く一覧 */
+
+.menu {
+  position: absolute;
+  position-area: bottom span-right;
+  position-try-fallbacks:
+    flip-block,
+    flip-inline,
+    flip-block flip-inline;
+  inset: auto;
+  width: max-content;
+  min-width: 200px;
+  max-height: 320px;
+  margin: 4px 0;
+  padding: 6px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--fg);
+  box-shadow: var(--shadow);
+}
+
+.menu button {
+  display: block;
+  width: 100%;
+  min-height: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  text-align: start;
+}
+
+.menu button:hover {
+  background: color-mix(in srgb, var(--fg) 8%, transparent);
+}
+
+.menu button:focus-visible {
+  outline-offset: -2px;
+}
+
+/* ---------------------------------------------------------------- 除くサイトの欄 */
+
+.site-field {
+  display: flex;
+  height: 36px;
+  border-radius: 9999px;
+  background: var(--field);
+}
+
+.site-field input {
+  flex: 1;
+  min-width: 0;
+  padding: 0 8px 0 16px;
+  border: 0;
+  background: transparent;
+  outline: none;
+}
+
+.site-field input::placeholder {
+  color: var(--fg-muted);
+  opacity: 1;
+}
+
+.site-field:hover {
+  background: var(--field-hover);
+}
+
+/* フォーカスは欄の外枠で示す */
+.site-field:has(input:focus-visible) {
+  outline: 2px solid var(--focus);
+}
+
+.site-field[data-invalid] {
+  outline: 2px solid var(--danger);
+}
+
+.site-add {
+  margin: 4px;
+  padding: 0 14px;
+  border-radius: 9999px;
+  color: var(--primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.site-add:hover {
+  background: color-mix(in srgb, var(--primary) 12%, transparent);
+}
+
+/* ---------------------------------------------------------------- 直してほしいこと */
+
+.problem {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: var(--danger);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+.problem .icon {
+  margin-top: 1px;
+}
+
+/* 折り返すときは、語の途中や最後の1字だけにならないようにする */
+.problem span {
+  word-break: auto-phrase;
+  text-wrap: balance;
+}
+
+.page {
+  width: min(880px, 100% - 48px);
+  margin: 0 auto;
+  padding-bottom: 40px;
+}
+
+.top {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  height: 64px;
+  /* 影や枠を使わずに、下をくぐる中身を隠す */
+  margin-inline: -24px;
+  padding-inline: 24px;
+  background: var(--page);
+}
+
+main {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+h2 {
+  margin-bottom: 10px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 24px;
+}
+
+/* ---------------------------------------------------------------- 出す場所と、実物と同じ大きさの見本 */
+
+.where {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 16px;
+}
+
+.where h2 {
+  margin: 0;
+}
+
+.where .segment {
+  min-height: 34px;
+  padding: 0 18px;
+  font-size: 14px;
+}
+
+.where .note {
+  word-break: auto-phrase;
+}
+
+/* 英語の説明は長く、場所によって折り返したりしなかったりする。いつも2行目に置き、見本の位置を動かさない */
+:lang(en) .where .note {
+  flex-basis: 100%;
+}
+
+/* ---------------------------------------------------------------- 出すもの */
+
+.what {
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+
+.bands {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  border-radius: 20px;
+  overflow: hidden;
+}
+
+.band {
+  display: grid;
+  grid-template-columns: 176px minmax(0, 1fr);
+  gap: 24px;
+  padding: 16px 20px 16px 24px;
+  border-radius: 4px;
+  background: var(--surface);
+}
+
+/* 名前と切り替えはピルの1行目に揃え、添え書きは名前の下に置く */
+.band-head {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  grid-template-rows: 34px;
+  align-items: center;
+  align-self: start;
+}
+
+.band-head p {
+  grid-column: 1 / -1;
+  color: var(--fg-muted);
+  font-size: 12px;
+  line-height: 17px;
+}
+
+h3 {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+}
+
+.band-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.none {
+  display: flex;
+  align-items: center;
+  min-height: 34px;
+  color: var(--fg-muted);
+}
+
+.chips,
+.offers {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+/* 出ているもの。バーの選択中と同じ青 */
+.chip {
+  display: flex;
+  align-items: center;
+  max-width: 100%;
+  height: 34px;
+  padding-right: 5px;
+  border-radius: 9999px;
+  background: var(--tonal);
+  color: var(--on-tonal);
+  font-weight: 500;
+  transition: opacity 120ms ease-out;
+}
+
+.chip[draggable] {
+  cursor: grab;
+}
+
+.chip[data-held] {
+  opacity: 0.4;
+}
+
+.chip-body {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  height: 100%;
+  padding: 0 4px 0 15px;
+  border-radius: 9999px 0 0 9999px;
+  white-space: nowrap;
+}
+
+/* 触れたときと、直す欄が開いているあいだは、ピル全体を一段濃くする */
+.chip:has(button.chip-body:hover),
+.chip[data-open] {
+  background: color-mix(in srgb, var(--on-tonal) 11%, var(--tonal));
+}
+
+.chip-body:focus-visible {
+  border-radius: 9999px;
+  outline-offset: 1px;
+}
+
+.chip .icon-button {
+  width: 24px;
+  height: 24px;
+  color: inherit;
+}
+
+/* 除くサイトは、バーに並ぶ項目ではないので青くしない */
+.chip[data-plain] {
+  background: var(--field);
+  color: var(--fg);
+  font-weight: 400;
+}
+
+.chip[data-plain] .chip-body {
+  display: block;
+  overflow: hidden;
+  line-height: 34px;
+  text-overflow: ellipsis;
+}
+
+/* 同じ期間が2つあるとき */
+.chip[data-invalid] {
+  background: var(--danger-fill);
+  color: var(--danger);
+}
+
+/* 足せるもの */
+.offer {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 0 13px 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 9999px;
+  color: var(--fg-muted);
+  font-size: 13px;
+  white-space: nowrap;
+  transition:
+    background-color 120ms ease-out,
+    color 120ms ease-out;
+}
+
+.offer .icon {
+  color: var(--primary);
+}
+
+.offer:has(.icon:last-child) {
+  padding: 0 8px 0 13px;
+}
+
+.offer:hover {
+  background: color-mix(in srgb, var(--primary) 7%, transparent);
+  color: var(--fg);
+}
+
+/* 足した・戻ったものは、その場でふわりと出す */
+.chip,
+.offers li {
+  transition:
+    opacity 160ms ease-out,
+    scale 160ms var(--ease);
+
+  @starting-style {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+
+.site-slot {
+  flex: 1 1 220px;
+  max-width: 280px;
+}
+
+.site-slot .site-field {
+  height: 34px;
+  background: transparent;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+
+.site-slot:has(.problem) {
+  flex-basis: 100%;
+  max-width: none;
+}
+
+.site-slot .site-field {
+  max-width: 280px;
+}
+
+.site-slot .problem {
+  margin-top: 8px;
+}
+
+.site-add {
+  margin: 3px;
+}
+
+/* ---------------------------------------------------------------- 押したピルの下に出る、直す欄 */
+
+.menu.editor {
+  max-height: none;
+  margin-block: 6px;
+  padding: 14px;
+  overflow: visible;
+  font-weight: 400;
+  cursor: default;
+}
+
+.editor > * + * {
+  margin-top: 12px;
+}
+
+.picker {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  height: 32px;
+  padding: 0 2px;
+  border-radius: 9999px;
+  background: var(--field);
+}
+
+.stepper .count {
+  width: 40px;
+  min-height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  /* 両脇に − と ＋ があるので、欄の中の上下のつまみは出さない */
+  appearance: textfield;
+  font-weight: 600;
+  text-align: center;
+}
+
+.stepper .count::-webkit-inner-spin-button {
+  appearance: none;
+}
+
+.editor .icon-button,
+.editor .text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: auto;
+  min-width: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 9999px;
+}
+
+.editor .segment {
+  padding: 0 12px;
+}
+
+.move {
+  display: flex;
+  gap: 4px;
+}
+
+.editor .move .text-button {
+  min-height: 32px;
+  padding: 0 12px;
+}
+
+.text-button[aria-disabled] {
+  background: none;
+  color: var(--fg-muted);
+  opacity: 0.4;
+  cursor: default;
+}
+
+.menu .fill-button {
+  display: block;
+  width: 100%;
+  min-height: 36px;
+  border-radius: 9999px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font-weight: 600;
+  text-align: center;
+}
+
+.menu .fill-button:hover {
+  background: color-mix(in srgb, var(--primary) 90%, var(--on-primary));
+}
+
+.menu .fill-button:disabled {
+  background: color-mix(in srgb, var(--fg) 12%, transparent);
+  color: var(--fg-muted);
+  cursor: default;
+}
+
+/* ---------------------------------------------------------------- 下 */
+
+.foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 24px;
+  padding-left: 24px;
+}
+
+.foot .text-button {
+  margin-left: auto;
+}
+
+/* ---------------------------------------------------------------- 検索結果の見本 */
+
+/*
+ * 出すものを直している間も見えるよう、上の帯のすぐ下に貼り付ける。
+ * 下をくぐる中身は、角の外側も含めてページの色の影で隠す
+ */
+.scene {
+  position: sticky;
+  top: 64px;
+  z-index: 2;
+  overflow: hidden;
+  height: 236px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: 0 0 0 12px var(--page);
+}
+
+/* 背の低い窓では、貼り付けると直す所が残らない */
+@media (max-height: 560px) {
+  .scene {
+    position: relative;
+    top: 0;
+  }
+}
+
+/* バーの外枠。1440px の窓で使える幅にして、畳み方も実際と揃える */
+.scene-bar {
+  --bar-left: 40px;
+
+  left: 0;
+  width: 1317px;
+}
+
+.scene-page {
+  position: absolute;
+  inset: 0 auto auto 0;
+  overflow: hidden;
+  transform-origin: 0 0;
+}
+
+.scene-page,
+.scene-page > * {
+  transition:
+    left 420ms var(--ease),
+    top 420ms var(--ease),
+    width 420ms var(--ease),
+    height 420ms var(--ease),
+    opacity 200ms linear,
+    transform 420ms var(--ease);
+}
+
+.scene-page > * {
+  position: absolute;
+}
+
+.scene [data-shown="false"] {
+  opacity: 0;
+}
+
+/* Google の画面は灰色の形だけで描く */
+.scene i {
+  position: absolute;
+  display: block;
+  height: 9px;
+  border-radius: 9px;
+  background: var(--ghost);
+}
+
+.ghost-tabs {
+  display: flex;
+  gap: 24px;
+}
+
+.scene .ghost-tabs i {
+  position: relative;
+  height: 10px;
+}
+
+/* 開いているタブ。濃くして、下に線を引く */
+.scene .ghost-tabs i[data-on] {
+  background: var(--ghost-strong);
+}
+
+.ghost-tabs i[data-on]::after {
+  content: "";
+  position: absolute;
+  inset: 25px 0 auto;
+  height: 3px;
+  background: var(--ghost-strong);
+}
+
+.ghost-rule {
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--ghost-line);
+}
+
+.ghost-ai {
+  height: 72px;
+  border-radius: 12px;
+  background: var(--ghost-fill);
+  overflow: hidden;
+}
+
+.ghost-ai b {
+  position: absolute;
+  left: 18px;
+  top: 14px;
+  color: var(--fg-muted);
+  font: 500 14px/20px var(--font);
+}
+
+.scene .ghost-ai i {
+  left: 18px;
+  top: 46px;
+}
+
+.ghost-results > div {
+  position: relative;
+  height: 132px;
+}
+
+.scene .ghost-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+}
+
+.scene .ghost-title {
+  height: 15px;
+  background: var(--ghost-strong-2);
+}
+
+/* 下は面の色へ溶かす。灰色の行が最後まで続くと、そちらに目が行く */
+.scene-fade {
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 30%;
+  background: linear-gradient(transparent, var(--surface) 92%);
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0s !important;
+  }
 }

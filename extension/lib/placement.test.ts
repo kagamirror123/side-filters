@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from "vitest";
-import { attachHost, canUseWideSlot, findSlot, rhsColumns } from "./placement";
+import { attachHost, canUseWideSlot, findSlot, findTopSlot, rhsColumns } from "./placement";
 
 /** docs/DESIGN.md の実測構造を最小限に再現したフィクスチャ */
 function serp(withRhs: boolean): Document {
@@ -45,6 +45,26 @@ describe("findSlot", () => {
     expect(findSlot(document)).toBeNull();
     document.body.innerHTML = "";
     expect(findSlot(document)).toBeNull();
+  });
+});
+
+describe("findTopSlot", () => {
+  it("#rcnt の直前に入れる", () => {
+    const slot = findTopSlot(serp(true), false);
+    expect(slot).toMatchObject({ mode: "top", anchor: { id: "rcnt" } });
+    const host = document.createElement("side-filters");
+    attachHost(host, slot!);
+    expect(host.nextElementSibling?.id).toBe("rcnt");
+    expect(host.dataset.slot).toBe("top");
+  });
+  it("#center_col がまだ無いときは、解析中だけ場所を返す", () => {
+    document.body.innerHTML = "<div id='rcnt'></div>";
+    expect(findTopSlot(document, true)?.anchor.id).toBe("rcnt");
+    expect(findTopSlot(document, false)).toBeNull();
+  });
+  it("#rcnt が無ければ null", () => {
+    document.body.innerHTML = "<div id='center_col'></div>";
+    expect(findTopSlot(document, true)).toBeNull();
   });
 });
 

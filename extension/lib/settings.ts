@@ -1,74 +1,51 @@
 // 設定は chrome.storage.sync に 1 項目で置く。読み出し時に形を整え、不正な値は項目単位で既定へ戻す
-import { browser } from "wxt/browser";
 import { storage } from "wxt/utils/storage";
-import { isValidLangCode, isValidQdr, type Qdr } from "./url";
-
-export interface TermPreset {
-  label: string;
-  qdr: Qdr;
-}
-
-export interface LangPreset {
-  label: string;
-  /** lang_ja のような Google の言語コード */
-  lr: string;
-}
+import { DEFAULT_SITES, readSite } from "./sites";
+import { lengthKey } from "./terms";
+import { formatQdr, isValidLangCode, parseQdr, type Qdr } from "./url";
 
 /**
- * カードの置き場所。
- * - results: 検索結果の右（既定）
- * - wide: AI による概要などで 1 行目が全幅に埋まり、かつ画面が広いときは右上の空きに出す
+ * 出す場所。
+ * - top: 検索のタブのすぐ下に、横 1 行のバー（新しく入れた人の既定）
+ * - results: 検索結果の右にカード（1.x の既定）
+ * - wide: AI による概要などで 1 行目が全幅に埋まり、かつ画面が広いときは右上の空きにカード
  */
-export type Placement = "results" | "wide";
+export type Placement = "top" | "results" | "wide";
 
-const PLACEMENTS = new Set<string>(["results", "wide"]);
+export const PLACEMENTS: readonly Placement[] = ["top", "results", "wide"];
 
 /** 設定画面の配色。system は OS の設定に従う */
 export type ThemePreference = "system" | "light" | "dark";
 
-const THEMES = new Set<string>(["system", "light", "dark"]);
+export const THEMES: readonly ThemePreference[] = ["system", "light", "dark"];
 
 export interface Settings {
-  terms: TermPreset[];
-  langs: LangPreset[];
-  showLangs: boolean;
-  /** 検索語セクション（完全一致・フレーズ・除外）をカードに出すか */
-  showQuery: boolean;
-  /** カードの置き場所 */
   placement: Placement;
-  /** 設定画面だけに効く。SERP のカードは Google の配色に合わせる（docs/DESIGN.md） */
+  /** 期間。名前は数と単位から自動で作る（terms.ts） */
+  terms: Qdr[];
+  /** lang_ja のような Google の言語コード。名前は UI 言語で自動で出す（langs.ts） */
+  langs: string[];
+  /** SNS 抜きで外すサイト。instagram.com のようなホスト名 */
+  sites: string[];
+  showLangs: boolean;
+  /** SNS 抜きを出すか。サイトが 0 件なら、true でも出さない */
+  showSns: boolean;
+  /** 検索語まわり（完全一致・フレーズ・除外）を出すか */
+  showQuery: boolean;
+  /** 設定画面だけに効く。検索結果側は Google の配色に合わせる（docs/DESIGN.md） */
   theme: ThemePreference;
 }
 
-/** _locales のメッセージキー。WXT が既定ロケールから型を生成する */
-type MessageKey = Parameters<typeof browser.i18n.getMessage>[0];
-type Translate = (key: MessageKey) => string;
-
-const MAX_LABEL_LENGTH = 40;
-
-function i18n(key: MessageKey): string {
-  const message = browser.i18n.getMessage(key);
-  return message === "" ? key : message;
-}
-
-/** 既定の設定。ラベルは UI 言語に合わせて _locales から引く */
-export function defaultSettings(t: Translate = i18n): Settings {
+/** 既定の設定 */
+export function defaultSettings(): Settings {
   return {
-    terms: [
-      { label: t("termDay"), qdr: "d" },
-      { label: t("termWeek"), qdr: "w" },
-      { label: t("termMonth"), qdr: "m" },
-      { label: t("termHalfYear"), qdr: "m6" },
-      { label: t("termYear"), qdr: "y" },
-      { label: t("termThreeYears"), qdr: "y3" },
-    ],
-    langs: [
-      { label: t("langJapanese"), lr: "lang_ja" },
-      { label: t("langEnglish"), lr: "lang_en" },
-    ],
+    placement: "top",
+    terms: ["d", "w", "m", "m6", "y", "y3"],
+    langs: ["lang_ja", "lang_en"],
+    sites: [...DEFAULT_SITES],
     showLangs: true,
+    showSns: true,
     showQuery: true,
-    placement: "results",
     theme: "system",
   };
 }
@@ -77,80 +54,72 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-function cleanLabel(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const label = value.trim().slice(0, MAX_LABEL_LENGTH);
-  return label === "" ? null : label;
-}
-
 /**
- * プリセットの配列を整える。空配列は「利用者が全部消した」という有効な設定なので、そのまま通す。
+ * 一覧を整える。空配列は「利用者が全部消した」という有効な設定なので、そのまま通す。
  * 既定へ戻すのは配列ですらないとき（未設定・壊れたデータ）だけ。
- * 同じ絞り込み値（qdr / lr）の行は先に出てきた 1 つだけ残す。同じ選択肢が同時に選択中になるのを防ぐ
+ * 同じもの（keyOf が同じ）は先に出てきた 1 つだけ残す。同じ選択肢が同時に選択中になるのを防ぐ
  */
-function normalizeList<T>(
+function normalizeList(
   value: unknown,
-  read: (item: Record<string, unknown>) => T | null,
-  keyOf: (item: T) => string,
-): T[] | null {
+  read: (item: unknown) => string | null,
+  keyOf: (item: string) => string = (item) => item,
+): string[] | null {
   if (!Array.isArray(value)) return null;
-  const items: T[] = [];
-  const seen = new Set<string>();
+  const items = new Map<string, string>();
   for (const raw of value) {
-    if (!isRecord(raw)) continue;
     const item = read(raw);
     if (item === null) continue;
     const key = keyOf(item);
-    if (seen.has(key)) continue;
-    seen.add(key);
-    items.push(item);
+    if (!items.has(key)) items.set(key, item);
   }
-  return items;
+  return [...items.values()];
 }
 
-function normalizeTerms(value: unknown): TermPreset[] | null {
-  return normalizeList<TermPreset>(
-    value,
-    (item) => {
-      const label = cleanLabel(item.label);
-      if (label === null || typeof item.qdr !== "string" || !isValidQdr(item.qdr)) return null;
-      return { label, qdr: item.qdr };
-    },
-    (term) => term.qdr,
-  );
+/** 1.x は { label, qdr } / { label, lr } の形で持っていた。ラベルは捨て、中の値だけを使う */
+function unwrap(item: unknown, key: "qdr" | "lr"): unknown {
+  return isRecord(item) ? item[key] : item;
 }
 
-function normalizeLangs(value: unknown): LangPreset[] | null {
-  return normalizeList<LangPreset>(
-    value,
-    (item) => {
-      const label = cleanLabel(item.label);
-      if (label === null || typeof item.lr !== "string" || !isValidLangCode(item.lr)) return null;
-      return { label, lr: item.lr };
-    },
-    (lang) => lang.lr,
-  );
+function readTerm(item: unknown): Qdr | null {
+  const qdr = unwrap(item, "qdr");
+  const parts = typeof qdr === "string" ? parseQdr(qdr) : null;
+  return parts === null ? null : formatQdr(parts);
+}
+
+function readLang(item: unknown): string | null {
+  const lr = unwrap(item, "lr");
+  return typeof lr === "string" && isValidLangCode(lr) ? lr : null;
+}
+
+function readBoolean(value: unknown, fallback: boolean): boolean {
+  return typeof value === "boolean" ? value : fallback;
+}
+
+function readOneOf<T extends string>(value: unknown, allowed: readonly T[], fallback: T): T {
+  return allowed.find((one) => one === value) ?? fallback;
 }
 
 /**
  * storage から読んだ値を Settings に整える。壊れている項目だけ既定へ戻す。
- * プリセットは空配列も有効な設定として通す（`normalizeList` を参照）
+ * 出す場所だけは、保存した設定が無ければ「上」、あるのに読めなければ 1.x の既定だった「右」にする。
+ * 1.x で設定を触った人の場所を、更新で動かさないため
  */
-export function normalizeSettings(raw: unknown, defaults: Settings = defaultSettings()): Settings {
-  if (!isRecord(raw)) return defaults;
+export function normalizeSettings(raw: unknown): Settings {
+  const defaults = defaultSettings();
+  if (raw === undefined || raw === null) return defaults;
+  const saved = isRecord(raw) ? raw : {};
   return {
-    terms: normalizeTerms(raw.terms) ?? defaults.terms,
-    langs: normalizeLangs(raw.langs) ?? defaults.langs,
-    showLangs: typeof raw.showLangs === "boolean" ? raw.showLangs : defaults.showLangs,
-    showQuery: typeof raw.showQuery === "boolean" ? raw.showQuery : defaults.showQuery,
-    placement:
-      typeof raw.placement === "string" && PLACEMENTS.has(raw.placement)
-        ? (raw.placement as Placement)
-        : defaults.placement,
-    theme:
-      typeof raw.theme === "string" && THEMES.has(raw.theme)
-        ? (raw.theme as ThemePreference)
-        : defaults.theme,
+    placement: readOneOf(saved.placement, PLACEMENTS, "results"),
+    terms:
+      normalizeList(saved.terms, readTerm, (qdr) => lengthKey(parseQdr(qdr)!)) ?? defaults.terms,
+    langs: normalizeList(saved.langs, readLang) ?? defaults.langs,
+    sites:
+      normalizeList(saved.sites, (item) => (typeof item === "string" ? readSite(item) : null)) ??
+      defaults.sites,
+    showLangs: readBoolean(saved.showLangs, defaults.showLangs),
+    showSns: readBoolean(saved.showSns, defaults.showSns),
+    showQuery: readBoolean(saved.showQuery, defaults.showQuery),
+    theme: readOneOf(saved.theme, THEMES, defaults.theme),
   };
 }
 
@@ -167,4 +136,15 @@ export async function saveSettings(settings: Settings): Promise<void> {
 /** 設定が変わるたびに呼ぶ。戻り値で監視を解除する */
 export function watchSettings(callback: (settings: Settings) => void): () => void {
   return settingsItem.watch((value) => callback(normalizeSettings(value)));
+}
+
+/**
+ * 1.x から更新した人の場所を変えない。
+ * 設定を一度も触っていない人は保存した値が無く、そのままだと 2.0 の既定（上）に動くので、「右」とだけ書いておく。
+ * 1.x かどうかを見ないと、2.0 から使い始めた人が次の更新で「右」へ動いてしまう
+ */
+export async function keepPlacementFrom1x(previousVersion: string | undefined): Promise<void> {
+  if (!previousVersion?.startsWith("1.")) return;
+  if ((await settingsItem.getValue()) === null)
+    await settingsItem.setValue({ placement: "results" });
 }

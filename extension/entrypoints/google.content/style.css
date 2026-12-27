@@ -1,5 +1,6 @@
 /*
- * SERP 側のカード。Google のカード文法（角丸 8px・影・Arial）に揃え、拡張が居ることを意識させない。
+ * SERP 側のバーとカード。Google の文法（ピル・角丸 8px・影・Arial）に揃え、拡張が居ることを意識させない。
+ * 設定画面の見本も、これを Shadow DOM に入れて使う。
  * WXT が :host{all:initial !important} を先頭に入れるので、host に効かせたい値は !important で上書きする。
  * 値は docs/DESIGN.md の実測（ダーク）と Google の既知の値（ライト、実測して直す）。
  */
@@ -12,6 +13,29 @@
 
 :host([data-theme="dark"]) {
   color-scheme: dark !important;
+}
+
+/* 設定画面の見本。その画面の配色に合わせる */
+:host([data-theme="inherit"]) {
+  color-scheme: inherit !important;
+}
+
+/*
+ * 上のバー。#rcnt の直前に入り、React が中身を描く前からこの高さを占める。
+ * タブの線と検索結果の間には Google の余白が 24px 前後ある（2026-12-27 実測）。
+ * 負のマージンでそこを使い、検索結果が下がる量を 24px に抑える。
+ * 前の要素の余白に重なるので、押せるよう前に出す
+ */
+:host([data-slot="top"]) {
+  position: relative !important;
+  z-index: 1 !important;
+  height: 48px !important;
+  margin-top: -24px !important;
+}
+
+/* 左端を揃える相手（#center_col）がまだ無い間は、高さだけを占めて中身を見せない */
+:host([data-slot="top"]:not([data-aligned])) {
+  visibility: hidden !important;
 }
 
 /*
@@ -60,6 +84,7 @@
   display: none !important;
 }
 
+.bar-frame,
 .card {
   --fg: light-dark(#1f1f1f, #e8e8e8);
   --fg-muted: light-dark(#4d5156, #bdc1c6);
@@ -76,6 +101,38 @@
   --field: light-dark(#f8f9fa, rgb(28 30 36));
 
   box-sizing: border-box;
+  color: var(--fg);
+  font:
+    14px/1.4 Arial,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* バーの外枠。--bar-left は content script が #center_col の左端を実測して入れる */
+.bar-frame {
+  height: 48px;
+  padding: 8px 24px 8px var(--bar-left, 0px);
+}
+
+/* 中身の幅だけを取り、外枠で頭打ちにする。入り切らないと scrollWidth がはみ出すので、Bar.tsx が畳む */
+.bar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: max-content;
+  max-width: 100%;
+}
+
+.bar > * {
+  flex: none;
+}
+
+.bar .options[data-layout="track"] .option {
+  padding: 7px 10px;
+}
+
+.card {
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -83,19 +140,18 @@
   padding: 12px 16px 16px;
   border-radius: 8px;
   background: var(--surface);
-  color: var(--fg);
   /*
    * ライトの SERP は面に影を使わず 1px の境界で区切る（2026-09-03 実測。
    * ナレッジパネルも AI 概要の引用元カードも box-shadow: none、境界は #d2d2d2）。
-   * ダークは持ち上げた面なので影のまま。spread 1px の影で描くと箱の寸法が変わらない
+   * ダークは持ち上げた面なので影のまま。spread 1px の影で描くと箱の寸法が変わらない。
+   * light-dark() が受け取れるのは色だけなので、影を 2 つ並べて使わないほうを透明にする
    */
-  box-shadow: light-dark(0 0 0 1px #d2d2d2, 1px 1px 15px 0 rgb(23 23 23));
-  font:
-    14px/1.4 Arial,
-    sans-serif;
-  -webkit-font-smoothing: antialiased;
+  box-shadow:
+    0 0 0 1px light-dark(#d2d2d2, transparent),
+    1px 1px 15px 0 light-dark(transparent, rgb(23 23 23));
 }
 
+.bar-frame ::selection,
 .card ::selection {
   background: light-dark(rgb(26 115 232 / 0.3), rgb(153 195 255 / 0.35));
 }
@@ -158,8 +214,15 @@
   color: var(--fg);
 }
 
+/* バーでは高さが足りているので、左だけ詰めて隣のピルとの間を揃える */
+.bar .gear {
+  margin: 0 0 0 -4px;
+}
+
 .gear:focus-visible,
 .option:focus-visible,
+.pill:focus-visible,
+.clear:focus-visible,
 .toggle:focus-visible,
 .token-remove:focus-visible {
   outline: 2px solid var(--focus);
@@ -190,7 +253,7 @@
   transition: background-color 120ms ease-out;
 }
 
-.option:hover {
+a.option:hover {
   background: var(--surface-hover);
 }
 
@@ -199,6 +262,24 @@
   background: var(--selected-bg);
   color: var(--selected-fg);
   font-weight: 700;
+}
+
+/* 連結ピルは角の丸みで切り抜いているので、輪郭は内側に描く。外だと欠けて見えない */
+.options[data-layout="track"] .option:focus-visible {
+  outline-offset: -2px;
+}
+
+/* 連結ピルの両端は、輪郭も角の丸みに沿わせる */
+.options[data-layout="track"] > li:first-child .option {
+  border-radius: 9999px 0 0 9999px;
+}
+
+.options[data-layout="track"] > li:last-child .option {
+  border-radius: 0 9999px 9999px 0;
+}
+
+.options[data-layout="track"] > li:only-child .option {
+  border-radius: 9999px;
 }
 
 /*
@@ -279,7 +360,123 @@
   font-weight: 700;
 }
 
+/* バーに置く単独のピル。SNS 抜き・日付順と、メニューが開くボタン */
+.pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  box-sizing: border-box;
+  height: 32px;
+  margin: 0;
+  padding: 0 13px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--link);
+  font:
+    500 12px/16px Arial,
+    sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.pill svg {
+  flex: none;
+}
+
+.pill-label {
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 開いている間も同じ色。:where で強さを揃え、効いているときの青（下）を消さない */
+.pill:hover,
+.pill:has(+ :where(.menu:popover-open)) {
+  background: var(--surface-hover);
+}
+
+.pill[aria-current="true"],
+.pill[data-active] {
+  border-color: var(--selected-bg);
+  background: var(--selected-bg);
+  color: var(--selected-fg);
+  font-weight: 700;
+}
+
+.clear {
+  padding: 8px 4px;
+  color: var(--link);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.clear:hover {
+  text-decoration: underline;
+}
+
+/* 押したボタンの下に開くメニュー。右や下に入らなければ反対側へ出す */
+.menu {
+  position-area: bottom span-right;
+  position-try-fallbacks:
+    flip-inline,
+    flip-block,
+    flip-block flip-inline;
+  inset: auto;
+  box-sizing: border-box;
+  max-width: calc(100vw - 16px);
+  margin: 8px 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  /* 結果に重なるので、面を一段持ち上げて見せる */
+  background: light-dark(#fff, rgb(43 45 51));
+  color: var(--fg);
+  box-shadow:
+    0 0 0 1px var(--border),
+    0 4px 16px rgb(0 0 0 / 0.18);
+}
+
+.menu-options {
+  max-height: min(420px, 100vh - 120px);
+  margin: 0;
+  padding: 6px;
+  overflow-y: auto;
+  list-style: none;
+}
+
+.menu-options .option {
+  display: block;
+  min-width: 128px;
+  padding: 8px 12px;
+  border-radius: 8px;
+}
+
+.menu-options .option:focus-visible {
+  outline-offset: -2px;
+}
+
+.menu-query {
+  box-sizing: border-box;
+  display: grid;
+  gap: 10px;
+  width: 320px;
+  max-width: 100%;
+  padding: 14px 16px 16px;
+}
+
+.menu-row {
+  display: flex;
+  gap: 8px;
+}
+
 /* 囲むと壊れる検索語のとき。押せないことを見せたうえで、消しはしない */
+.pill[aria-disabled="true"],
 .toggle[aria-disabled="true"] {
   color: var(--disabled);
   opacity: 0.55;
@@ -369,7 +566,7 @@
   flex: 1;
   min-width: 80px;
   margin: 0;
-  padding: 3px 2px;
+  padding: 4px 2px;
   border: 0;
   background: transparent;
   color: var(--fg);
@@ -385,14 +582,6 @@
 /* フォーカスの表示は枠（.field:focus-within）が受け持つので、input 自身には出さない */
 .field-input:focus {
   outline: none;
-}
-
-/* 期間を Google 側で指定しているときの補足。操作ではないので控えめに置く */
-.note {
-  margin: 0;
-  color: var(--fg-muted);
-  font-size: 11.5px;
-  line-height: 16px;
 }
 
 .field-error {
@@ -415,6 +604,7 @@
   .gear,
   .option,
   .toggle,
+  .pill,
   .field {
     transition: none;
   }

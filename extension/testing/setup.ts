@@ -33,6 +33,7 @@ export function installI18n(): void {
   vi.spyOn(fakeBrowser.i18n, "getMessage").mockImplementation(
     getMessage as typeof fakeBrowser.i18n.getMessage,
   );
+  vi.spyOn(fakeBrowser.i18n, "getUILanguage").mockReturnValue("en");
 }
 
 installI18n();

@@ -7,8 +7,8 @@ export interface AutoSave {
   state: SaveState;
   /** 変更を積む。続けて変わったぶんはまとめて 1 回書く */
   push: (settings: Settings) => void;
-  /** 失敗した保存をやり直す */
-  retry: () => void;
+  /** 待っている変更（失敗した分も）をすぐ書く。書けたかを返す */
+  flush: () => Promise<boolean>;
 }
 
 /**
@@ -25,27 +25,32 @@ export function useAutoSave(save: (settings: Settings) => Promise<void>, delay =
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   /** 変更の通し番号。書き終えた時点で新しい変更が来ていたら「保存しました」にしない */
   const revision = useRef(0);
+  /** いちばん新しい書き込み。待っている変更が無いときの flush は、この結果を返す */
+  const writing = useRef(Promise.resolve(true));
   const saveRef = useRef(save);
   saveRef.current = save;
 
-  const flush = useCallback(() => {
+  const flush = useCallback((): Promise<boolean> => {
     clearTimeout(timer.current);
     timer.current = undefined;
     const settings = latest.current;
-    if (!unsaved.current || settings === null) return;
+    if (!unsaved.current || settings === null) return writing.current;
     unsaved.current = false;
     const at = revision.current;
     setState("saving");
-    void saveRef.current(settings).then(
+    writing.current = saveRef.current(settings).then(
       () => {
         if (at === revision.current) setState("saved");
+        return true;
       },
       () => {
-        // 失敗した変更は捨てない。retry か次の flush で書き直す
+        // 失敗した変更は捨てない。次の flush で書き直す
         unsaved.current = true;
         if (at === revision.current) setState("error");
+        return false;
       },
     );
+    return writing.current;
   }, []);
 
   const push = useCallback(
@@ -55,23 +60,24 @@ export function useAutoSave(save: (settings: Settings) => Promise<void>, delay =
       revision.current += 1;
       setState("saving");
       clearTimeout(timer.current);
-      timer.current = setTimeout(flush, delay);
+      timer.current = setTimeout(() => void flush(), delay);
     },
     [delay, flush],
   );
 
   useEffect(() => {
     const onVisibilityChange = () => {
-      if (document.visibilityState === "hidden") flush();
+      if (document.visibilityState === "hidden") void flush();
     };
-    window.addEventListener("pagehide", flush);
+    const onPageHide = () => void flush();
+    window.addEventListener("pagehide", onPageHide);
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => {
-      window.removeEventListener("pagehide", flush);
+      window.removeEventListener("pagehide", onPageHide);
       document.removeEventListener("visibilitychange", onVisibilityChange);
-      flush();
+      void flush();
     };
   }, [flush]);
 
-  return { state, push, retry: flush };
+  return { state, push, flush };
 }

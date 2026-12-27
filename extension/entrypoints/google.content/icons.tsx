@@ -66,3 +66,10 @@ export const X = (
     />
   </svg>
 );
+
+/** メニューが開くボタンの印 */
+export const CARET = (
+  <svg viewBox="0 0 8 5" width="8" height="5" aria-hidden="true" focusable="false">
+    <path d="M0 0h8L4 5z" fill="currentColor" />
+  </svg>
+);

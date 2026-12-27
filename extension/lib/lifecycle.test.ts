@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it } from "vitest";
 import { createPlacement, type Placement, type PlacementController } from "./lifecycle";
 import { attachHost } from "./placement";
+import type { Placement as Preference } from "./settings";
 
 const SEARCH = "https://www.google.com/search?q=typescript";
 const IMAGES = "https://www.google.com/search?q=typescript&udm=2";
@@ -16,6 +17,11 @@ function serp(withRhs: boolean) {
     </div>`;
 }
 
+/** HTML の解析が続いているか・終わったかを切り替える */
+function setReadyState(value: DocumentReadyState) {
+  Object.defineProperty(document, "readyState", { configurable: true, value });
+}
+
 /** MutationObserver（microtask）→ schedule の rAF、の順で落ち着くまで待つ */
 function settle(): Promise<void> {
   return new Promise((resolve) => {
@@ -25,7 +31,8 @@ function settle(): Promise<void> {
 
 interface Options {
   url?: string;
-  wide?: boolean;
+  /** 設定で選んだ出す場所 */
+  at?: Preference;
   lastColumnWidth?: number;
   /** 実測は happy-dom では意味を持たないので、収まるかどうかは差し替える */
   fits?: boolean;
@@ -42,7 +49,7 @@ interface Harness {
 function start(options: Options = {}): Harness {
   const state = {
     url: options.url ?? SEARCH,
-    wide: options.wide ?? false,
+    at: options.at ?? "results",
     lastColumnWidth: options.lastColumnWidth ?? 1195,
     fits: options.fits ?? true,
   };
@@ -52,7 +59,7 @@ function start(options: Options = {}): Harness {
 
   const controller = createPlacement(document, window, {
     url: () => state.url,
-    wantsWide: () => state.wide,
+    preferred: () => state.at,
     measureWide: () => ({
       block: document.querySelector("#top"),
       lastColumnWidth: state.lastColumnWidth,
@@ -90,6 +97,7 @@ let running: PlacementController | null = null;
 afterEach(() => {
   running?.dispose();
   running = null;
+  setReadyState("complete");
   document.body.innerHTML = "";
 });
 
@@ -131,6 +139,76 @@ describe("初回の配置", () => {
   });
 });
 
+describe("上に出すとき", () => {
+  it("#rcnt の直前に入る。#rhs があっても変わらない", () => {
+    serp(true);
+    const { host, controller } = begin({ at: "top" });
+    expect(controller.current()?.mode).toBe("top");
+    expect(host.nextElementSibling?.id).toBe("rcnt");
+  });
+
+  it("解析の途中でも、#rcnt が現れた時点で入る", async () => {
+    setReadyState("loading");
+    document.body.innerHTML = "";
+    const { host, counts } = begin({ at: "top" });
+    expect(host.isConnected).toBe(false);
+
+    document.body.innerHTML = '<div id="rcnt"></div>';
+    await settle();
+    expect(host.nextElementSibling?.id).toBe("rcnt");
+
+    // 中身が後から届いても、差し直さない
+    document.querySelector("#rcnt")!.innerHTML = '<div id="center_col"></div>';
+    setReadyState("interactive");
+    document.dispatchEvent(new Event("DOMContentLoaded"));
+    await settle();
+    expect(counts.mount).toBe(1);
+  });
+
+  it("解析が終わっても #center_col が無ければ、知らない構造なので引っ込める", () => {
+    setReadyState("loading");
+    document.body.innerHTML = '<div id="rcnt"></div>';
+    const { host } = begin({ at: "top" });
+    expect(host.isConnected).toBe(true);
+
+    setReadyState("interactive");
+    document.dispatchEvent(new Event("DOMContentLoaded"));
+    expect(host.isConnected).toBe(false);
+  });
+
+  it("host だけ外されたら差し直す", async () => {
+    serp(false);
+    const { host, counts } = begin({ at: "top" });
+    host.remove();
+    await settle();
+    expect(host.nextElementSibling?.id).toBe("rcnt");
+    expect(counts.mount).toBe(2);
+  });
+
+  it("設定を変えると、右のカードと入れ替わる", () => {
+    serp(true);
+    const harness = begin({ at: "top" });
+    harness.set({ at: "results" });
+    harness.controller.update();
+    expect(harness.controller.current()?.mode).toBe("rhs");
+    expect(harness.host.parentElement?.id).toBe("rhs");
+  });
+});
+
+describe("右に出すとき、解析の途中では", () => {
+  it("#rhs が後から届くので、解析が終わるまで待つ", () => {
+    setReadyState("loading");
+    serp(false);
+    const { host, controller } = begin();
+    expect(host.isConnected).toBe(false);
+
+    serp(true);
+    setReadyState("interactive");
+    document.dispatchEvent(new Event("DOMContentLoaded"));
+    expect(controller.current()?.mode).toBe("rhs");
+  });
+});
+
 describe("同じ状態なら差し直さない", () => {
   it("update を繰り返しても mount は 1 回", () => {
     serp(true);
@@ -156,7 +234,7 @@ describe("配置の変わり目", () => {
     const harness = begin();
     expect(harness.controller.current()?.mode).toBe("rhs");
 
-    harness.set({ wide: true });
+    harness.set({ at: "wide" });
     harness.controller.update();
     expect(harness.controller.current()?.mode).toBe("wide");
     expect(harness.host.previousElementSibling?.id).toBe("center_col");
@@ -165,7 +243,7 @@ describe("配置の変わり目", () => {
 
   it("画面が狭くて右上に収まらないなら通常の位置に戻す", () => {
     serp(true);
-    const harness = begin({ wide: true, lastColumnWidth: 1195 });
+    const harness = begin({ at: "wide", lastColumnWidth: 1195 });
     expect(harness.controller.current()?.mode).toBe("wide");
 
     // ビューポート 1440px 相当
@@ -176,7 +254,7 @@ describe("配置の変わり目", () => {
 
   it("全幅の枠が消えたら右上は使わない", () => {
     serp(false);
-    const harness = begin({ wide: true });
+    const harness = begin({ at: "wide" });
     expect(harness.controller.current()?.mode).toBe("wide");
 
     document.querySelector("#top")!.remove();
@@ -301,7 +379,7 @@ describe("収まらないときは隠す", () => {
 describe("resize", () => {
   it("幅が変わったら右上を使えるか評価し直す", async () => {
     serp(false);
-    const harness = begin({ wide: true, lastColumnWidth: 75 });
+    const harness = begin({ at: "wide", lastColumnWidth: 75 });
     expect(harness.controller.current()?.mode).toBe("grid");
 
     harness.set({ lastColumnWidth: 1195 });
@@ -330,7 +408,7 @@ describe("後片付け", () => {
 
   it("dispose の後は resize にも反応しない", async () => {
     serp(false);
-    const harness = begin({ wide: true, lastColumnWidth: 75 });
+    const harness = begin({ at: "wide", lastColumnWidth: 75 });
     harness.controller.dispose();
     running = null;
 

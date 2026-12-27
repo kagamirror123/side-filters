@@ -1,4 +1,5 @@
 // @vitest-environment happy-dom
+// つかんで並べ替える動きとメニューの位置は実 Chrome で確かめる（docs/DESIGN.md）
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { fakeBrowser } from "wxt/testing/fake-browser";
@@ -25,46 +26,53 @@ function countWrites() {
   return vi.spyOn(fakeBrowser.storage.sync, "set");
 }
 
-/** ラベル欄。terms の 1 行目から順に並ぶ */
-function labelInputs(): HTMLInputElement[] {
-  return screen.getAllByLabelText("Label") as HTMLInputElement[];
+const button = (name: string) => screen.getByRole("button", { name, hidden: true });
+const click = (name: string) => userEvent.click(button(name));
+
+/** 右上に出る保存の状態 */
+const status = () => document.querySelector(".save")!.textContent;
+const saved = (text = "Saved") => waitFor(() => expect(status()).toBe(text));
+
+/** 「出すもの」に並んでいるピルの名前。上から順 */
+function chips(kind: "Edit" | "Reorder"): string[] {
+  const pattern = new RegExp(`^${kind} “(.+)”$`);
+  return screen
+    .getAllByRole("button")
+    .map((element) => pattern.exec(element.getAttribute("aria-label") ?? "")?.[1])
+    .filter((name) => name !== undefined);
 }
 
-const oneTerm: Partial<Settings> = {
-  terms: [{ label: "Week", qdr: "w" }],
-  langs: [{ label: "Japanese", lr: "lang_ja" }],
-};
-
 describe("自動保存", () => {
-  it("入力のたびには書かず、まとめて 1 回だけ書く", async () => {
+  it("続けて変えたぶんは、まとめて 1 回だけ書く", async () => {
     const writes = countWrites();
-    show(oneTerm);
-    await userEvent.type(labelInputs()[0]!, "ly");
+    show();
+    await click("Remove “Week”");
+    await click("Remove “Month”");
 
-    // 打っている間はまだ書かない
+    // 変えた直後はまだ書かない
     expect(writes).not.toHaveBeenCalled();
-    expect(screen.getByRole("status").textContent).toBe("Saving…");
+    expect(status()).toBe("Saving…");
 
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Saved"));
+    await saved();
     expect(writes).toHaveBeenCalledTimes(1);
-    expect((await loadSettings()).terms[0]!.label).toBe("Weekly");
+    expect((await loadSettings()).terms).toEqual(["d", "m6", "y", "y3"]);
   });
 
   it("待っている間に閉じても、最後の変更を書いてから終わる", async () => {
     const writes = countWrites();
-    const view = show(oneTerm);
-    await userEvent.type(labelInputs()[0]!, "!");
+    const view = show();
+    await click("Remove “Week”");
     expect(writes).not.toHaveBeenCalled();
 
     view.unmount();
     await waitFor(() => expect(writes).toHaveBeenCalledTimes(1));
-    expect((await loadSettings()).terms[0]!.label).toBe("Week!");
+    expect((await loadSettings()).terms).not.toContain("w");
   });
 
   it("タブが隠れたときも、待っている変更をすぐ書く", async () => {
     const writes = countWrites();
-    show(oneTerm);
-    await userEvent.type(labelInputs()[0]!, "?");
+    show();
+    await click("Remove “Week”");
     expect(writes).not.toHaveBeenCalled();
 
     window.dispatchEvent(new Event("pagehide"));
@@ -73,18 +81,17 @@ describe("自動保存", () => {
 
   it("保存が失敗したら理由を出し、やり直せる", async () => {
     const writes = countWrites().mockRejectedValueOnce(new Error("QUOTA_BYTES_PER_ITEM"));
-    show(oneTerm);
-    await userEvent.type(labelInputs()[0]!, "x");
+    show();
+    await click("Remove “Week”");
 
     const alert = await screen.findByRole("alert");
-    expect(alert.textContent).toContain("Could not save");
     // 失敗したまま「保存しました」とは言わない
-    expect(screen.getByRole("status").textContent).toBe("");
+    expect(alert.textContent).toContain("Couldn’t save");
 
-    await userEvent.click(screen.getByRole("button", { name: "Try again" }));
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Saved"));
+    await click("Try again");
+    await saved();
     expect(writes).toHaveBeenCalledTimes(2);
-    expect((await loadSettings()).terms[0]!.label).toBe("Weekx");
+    expect((await loadSettings()).terms).not.toContain("w");
   });
 
   it("書き込みが終わるまで「保存しました」と言わない", async () => {
@@ -95,111 +102,156 @@ describe("自動保存", () => {
           finish = resolve;
         }),
     );
-    show(oneTerm);
-    await userEvent.type(labelInputs()[0]!, "x");
+    show();
+    await click("Remove “Week”");
 
     // 書き込みは始まっているが、まだ終わっていない
     await waitFor(() => expect(writes).toHaveBeenCalledTimes(1));
-    expect(screen.getByRole("status").textContent).toBe("Saving…");
+    expect(status()).toBe("Saving…");
 
     finish();
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Saved"));
+    await saved();
   });
 });
 
-describe("プリセットの編集", () => {
-  it("最後の行を消すと空のまま保存され、既定は復活しない", async () => {
-    show(oneTerm);
-    await userEvent.click(screen.getByRole("button", { name: "Remove “Week”" }));
+describe("出す場所", () => {
+  it("選んだ場所を保存し、見本もその場所に替える", async () => {
+    show();
+    expect(screen.getByRole("img", { name: /one row under/ })).toBeTruthy();
+    await userEvent.click(screen.getByRole("radio", { name: "Beside" }));
+    expect(screen.getByRole("img", { name: /card sits to the right of the results/ })).toBeTruthy();
+    await saved();
+    expect((await loadSettings()).placement).toBe("results");
+  });
+});
 
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Saved"));
+describe("期間", () => {
+  it("候補から足すと、長さの順の位置に入る", async () => {
+    show();
+    await click("Add “3 months”");
+    expect(chips("Edit")).toEqual([
+      "24 hours",
+      "Week",
+      "Month",
+      "3 months",
+      "6 months",
+      "Year",
+      "3 years",
+    ]);
+    await saved();
+    expect((await loadSettings()).terms).toEqual(["d", "w", "m", "m3", "m6", "y", "y3"]);
+  });
+
+  it("最後の 1 つを外すと空のまま保存され、既定は復活しない", async () => {
+    show({ terms: ["w"] });
+    await click("Remove “Week”");
+    await saved();
     expect((await loadSettings()).terms).toEqual([]);
-    expect(screen.getByText(/No time presets/)).toBeTruthy();
+    expect(screen.getByText(/No times yet/)).toBeTruthy();
   });
 
-  it("削除ボタンの読み上げ名に、その行のラベルが入る", () => {
-    show({
-      terms: [
-        { label: "Week", qdr: "w" },
-        { label: "Month", qdr: "m" },
-      ],
-    });
-    expect(screen.getByRole("button", { name: "Remove “Week”" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Remove “Month”" })).toBeTruthy();
+  it("外したあとは、隣の × にフォーカスが移る", async () => {
+    show();
+    await click("Remove “Week”");
+    expect(document.activeElement).toBe(button("Remove “Month”"));
   });
 
-  it("ラベルが空の行は、入力欄とエラーを結び付けて示す", async () => {
-    show(oneTerm);
-    await userEvent.clear(labelInputs()[0]!);
-
-    const input = labelInputs()[0]!;
-    expect(input.getAttribute("aria-invalid")).toBe("true");
-    const errorId = input.getAttribute("aria-describedby")!;
-    expect(document.getElementById(errorId)?.textContent).toBe("Enter a label");
-
-    // 落ちる行があるあいだは、ただ「保存しました」とは言わない
-    await waitFor(() =>
-      expect(screen.getByRole("status").textContent).toBe("Saved. Rows with errors were left out."),
-    );
-    expect((await loadSettings()).terms).toEqual([]);
-  });
+  /** ピルを押すと開く、直す欄 */
+  const editor = (name: string) => within(screen.getByRole("group", { name, hidden: true }));
 
   it("数を消して打ち直せる。空の間は前の数のままにする", async () => {
-    show({ terms: [{ label: "Half", qdr: "m6" }], langs: [] });
-    const count = screen.getByLabelText("Number") as HTMLInputElement;
-    await userEvent.click(count);
-    await userEvent.keyboard("{End}{Backspace}");
+    show({ terms: ["m6"] });
+    const count = editor("6 months").getByLabelText("Number") as HTMLInputElement;
+    await userEvent.clear(count);
     expect(count.value).toBe("");
-    await userEvent.keyboard("3");
-    expect(count.value).toBe("3");
-    await waitFor(() => expect(screen.getByRole("status").textContent).toBe("Saved"));
-    expect((await loadSettings()).terms).toEqual([{ label: "Half", qdr: "m3" }]);
+    expect(chips("Edit")).toEqual(["6 months"]);
+    await userEvent.type(count, "3");
+    await saved();
+    expect((await loadSettings()).terms).toEqual(["m3"]);
 
     // 空のまま離れたら、いまの数に戻す
-    await userEvent.keyboard("{Backspace}");
+    await userEvent.clear(count);
     await userEvent.tab();
     expect(count.value).toBe("3");
   });
 
-  it("既定に戻すと、画面の配色も戻る", async () => {
+  it("ボタンでも並べ替えられる", async () => {
+    show({ terms: ["d", "w", "m"] });
+    await userEvent.click(editor("24 hours").getByRole("button", { name: "Later", hidden: true }));
+    expect(chips("Edit")).toEqual(["Week", "24 hours", "Month"]);
+    await saved();
+    expect((await loadSettings()).terms).toEqual(["w", "d", "m"]);
+  });
+
+  it("直して同じ長さになったら理由を出し、先の 1 つだけを保存する", async () => {
+    show({ terms: ["w", "d3"] });
+    const count = editor("3 days").getByLabelText("Number");
+    await userEvent.clear(count);
+    await userEvent.type(count, "7");
+    // 直している欄の中でも伝える
+    expect(count.getAttribute("aria-invalid")).toBe("true");
+    const reason = document.getElementById(count.getAttribute("aria-describedby")!);
+    expect(reason?.textContent).toBe("“7 days” is the same length as “Week”, so only one is shown");
+    await saved("Saved (repeated times left out)");
+    expect((await loadSettings()).terms).toEqual(["w"]);
+  });
+});
+
+describe("言語とサイト", () => {
+  it("言語を足せる", async () => {
+    show();
+    await click("Add “Korean”");
+    expect(chips("Reorder")).toEqual(["Japanese", "English", "Korean"]);
+    await saved();
+    expect((await loadSettings()).langs).toEqual(["lang_ja", "lang_en", "lang_ko"]);
+  });
+
+  it("サイトは URL を貼っても、まとめて打っても足せる", async () => {
+    show({ sites: ["x.com"] });
+    const field = screen.getByLabelText("Add a site to leave out");
+    await userEvent.type(field, "https://www.reddit.com/r/cats note.com{Enter}");
+    await saved();
+    expect((await loadSettings()).sites).toEqual(["x.com", "reddit.com", "note.com"]);
+  });
+
+  it("サイトの形でないものと、もうあるものは理由を出して足さない", async () => {
+    show({ sites: ["x.com"] });
+    const field = screen.getByLabelText("Add a site to leave out");
+    await userEvent.type(field, "twitter{Enter}");
+    const reason = () => document.getElementById(field.getAttribute("aria-describedby")!);
+    expect(reason()?.textContent).toContain("isn’t a site");
+    await userEvent.clear(field);
+    await userEvent.type(field, "www.x.com{Enter}");
+    expect(reason()?.textContent).toContain("already listed");
+    expect(status()).toBe("Changes save automatically");
+  });
+
+  it("出すのをやめても、一覧は消えない", async () => {
+    show({ langs: ["lang_fr"] });
+    await userEvent.click(screen.getByRole("switch", { name: "Language" }));
+    await saved();
+    expect(await loadSettings()).toMatchObject({ showLangs: false, langs: ["lang_fr"] });
+  });
+});
+
+describe("既定に戻す", () => {
+  it("押したその場で取り消せる", async () => {
+    const before: Partial<Settings> = { placement: "wide", terms: ["h"], sites: [] };
+    show(before);
+    await click("Restore defaults");
+    await saved();
+    expect(await loadSettings()).toEqual(defaultSettings());
+
+    await userEvent.click(screen.getByText("Undo"));
+    await saved();
+    expect(await loadSettings()).toEqual({ ...defaultSettings(), ...before });
+    expect(button("Restore defaults")).toBeTruthy();
+  });
+
+  it("画面の配色もすぐ戻る", async () => {
     applyTheme("dark");
     show({ theme: "dark" });
-    expect(document.body.dataset.mode).toBe("dark");
-    await userEvent.click(screen.getByRole("button", { name: "Restore defaults" }));
-    expect(document.body.dataset.mode).toBe("light");
-  });
-
-  it("同じ期間のプリセットは 2 つ持てないと示し、保存もしない", async () => {
-    show({
-      terms: [
-        { label: "Week", qdr: "w" },
-        { label: "Another week", qdr: "w" },
-      ],
-      langs: [],
-    });
-    const rows = screen.getAllByRole("listitem");
-    const duplicate = within(rows[1]!).getByText("Another preset already uses this length");
-    expect(duplicate).toBeTruthy();
-
-    // 何か変えて保存させる
-    await userEvent.type(labelInputs()[0]!, "!");
-    await waitFor(() =>
-      expect(screen.getByRole("status").textContent).toBe("Saved. Rows with errors were left out."),
-    );
-    expect((await loadSettings()).terms).toEqual([{ label: "Week!", qdr: "w" }]);
-  });
-
-  it("言語コードの形式違いと重複を分けて示す", async () => {
-    show({
-      terms: [],
-      langs: [
-        { label: "Japanese", lr: "lang_ja" },
-        { label: "Duplicate", lr: "lang_ja" },
-        { label: "Broken", lr: "ja" },
-      ],
-    });
-    const rows = screen.getAllByRole("listitem");
-    expect(within(rows[1]!).getByText("Another preset already uses this code")).toBeTruthy();
-    expect(within(rows[2]!).getByText("Use a code like lang_ja")).toBeTruthy();
+    await click("Restore defaults");
+    expect(document.documentElement.style.colorScheme).toBe("light dark");
   });
 });

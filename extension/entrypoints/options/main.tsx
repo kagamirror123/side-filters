@@ -1,4 +1,3 @@
-import "@cloudflare/kumo/styles/standalone";
 import "./style.css";
 import { createRoot } from "react-dom/client";
 import { browser } from "wxt/browser";

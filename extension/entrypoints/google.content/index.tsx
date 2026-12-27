@@ -1,4 +1,3 @@
-import "./style.css";
 import { createRoot, type Root } from "react-dom/client";
 import { createShadowRootUi } from "wxt/utils/content-script-ui/shadow-root";
 import { defineContentScript } from "wxt/utils/define-content-script";
@@ -6,7 +5,9 @@ import { createPlacement, type Placement } from "@/lib/lifecycle";
 import { attachHost, rhsColumns, type Slot } from "@/lib/placement";
 import { loadSettings, watchSettings, type Settings } from "@/lib/settings";
 import { detectTheme, isTransparent } from "@/lib/theme";
+import { Bar } from "./Bar";
 import { Card } from "./Card";
+import css from "./style.css?inline";
 
 /**
  * 全幅の枠の grid-column。端から端までのものと、左右の余白の列を空けるものがある。
@@ -78,6 +79,28 @@ function alignTop(host: HTMLElement, target: Element): Alignment {
 }
 
 /**
+ * バーの左端を #center_col の左端に揃える。まだ無ければ、現れるまで中身を見せない。
+ * 幅が変わると #center_col の左端も動くので、画面幅いっぱいの host を見て測り直す
+ */
+function alignLeft(host: HTMLElement): Alignment {
+  const align = () => {
+    const centerCol = document.querySelector("#center_col");
+    if (!centerCol) {
+      delete host.dataset.aligned;
+      return;
+    }
+    const left = centerCol.getBoundingClientRect().left - host.getBoundingClientRect().left;
+    host.style.setProperty("--bar-left", `${Math.max(0, left)}px`);
+    host.dataset.aligned = "";
+  };
+
+  align();
+  const observer = new ResizeObserver(align);
+  observer.observe(host);
+  return { align, dispose: () => observer.disconnect() };
+}
+
+/**
  * grid のカードを置く列を Grid の実寸から求め、--columns に入れる。置ける列が無ければ false。
  *
  * 測る前に --columns を外して既定（1 / -1）へ戻す。前の幅で決めた列がいまの Grid の範囲外だと、
@@ -142,10 +165,13 @@ function currentTheme(): "light" | "dark" {
 
 export default defineContentScript({
   matches: ["https://www.google.com/search*"],
-  runAt: "document_idle",
-  cssInjectionMode: "ui",
+  // 検索結果を後から押し下げないよう、バーは #rcnt が現れた最初のフレームに差し込む
+  runAt: "document_start",
+  // CSS はスクリプトに含めて、下で Shadow DOM へ直に入れる。別のファイルだと、取りに行く間に最初の描画が済み、
+  // 検索結果を後から押し下げてしまう
+  cssInjectionMode: "manual",
   async main(ctx) {
-    let settings: Settings = await loadSettings();
+    let settings: Settings;
     let root: Root | null = null;
     let alignment: Alignment | null = null;
     /** mount 直前に決める差し込み先。WXT の anchor / append の両方から読む */
@@ -159,12 +185,13 @@ export default defineContentScript({
       const url = location.href;
       if (drawn && drawn.url === url && drawn.settings === settings) return;
       drawn = { url, settings };
-      ui.shadowHost.dataset.theme = currentTheme();
-      root.render(<Card url={url} settings={settings} />);
+      const View = target?.mode === "top" ? Bar : Card;
+      root.render(<View url={url} settings={settings} />);
     };
 
-    const ui = await createShadowRootUi(ctx, {
+    const creating = createShadowRootUi(ctx, {
       name: "side-filters",
+      css,
       position: "inline",
       // 除外欄のキー入力を Google 側へ漏らさない（Google は素の / などを拾う）
       isolateEvents: true,
@@ -174,6 +201,8 @@ export default defineContentScript({
         if (target) attachHost(host as HTMLElement, target);
       },
       onMount(container, _shadow, host) {
+        host.dataset.theme = currentTheme();
+        if (target?.mode === "top") alignment = alignLeft(host);
         const alignTo = block ?? (target?.mode === "grid" ? target.anchor : null);
         if (alignTo) alignment = alignTop(host, alignTo);
         root = createRoot(container);
@@ -188,9 +217,23 @@ export default defineContentScript({
       },
     });
 
+    // 設定と CSS は同時に読む。待つ間に #rcnt が現れていたら、下の update がその場で差し込む
+    const [loaded, ui] = await Promise.all([loadSettings(), creating]);
+    settings = loaded;
+
+    /** 置いた場所と、いまの Google の配色に合わせ直す */
+    const refit = (): boolean => {
+      if (!root) return false;
+      // 差し込んだ時点では body の背景色がまだ決まっていないことがあるので、毎回見直す
+      ui.shadowHost.dataset.theme = currentTheme();
+      if (target?.mode !== "top") return checkFit(ui.shadowHost, alignment);
+      alignment?.align();
+      return true;
+    };
+
     const placement = createPlacement(document, window, {
       url: () => location.href,
-      wantsWide: () => settings.placement === "wide",
+      preferred: () => settings.placement,
       measureWide,
       mount: (next: Placement) => {
         target = { mode: next.mode, anchor: next.anchor };
@@ -201,7 +244,7 @@ export default defineContentScript({
         if (root) ui.remove();
       },
       host: () => (root ? ui.shadowHost : null),
-      checkFit: () => (root ? checkFit(ui.shadowHost, alignment) : false),
+      checkFit: refit,
     });
 
     /** 位置と内容をまとめて合わせ直す。片方だけ古い状態を作らない */

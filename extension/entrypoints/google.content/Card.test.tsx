@@ -64,14 +64,21 @@ describe("Card 期間の選択状態", () => {
 
   it("カスタム期間では「全期間」を選択中にせず、指定中だと示す", () => {
     show(`${BASE}&tbs=cdr:1,cd_min:8/1/2026,cd_max:8/31/2026`);
-    expect(selected()).toEqual([]);
-    expect(screen.getByText("Custom range set in Google: 8/1/2026 – 8/31/2026")).toBeTruthy();
+    expect(option("Any time").getAttribute("aria-current")).toBeNull();
+    const custom = screen.getByText("8/1/2026 – 8/31/2026");
+    expect(custom.getAttribute("aria-current")).toBe("true");
+    // Google の「期間を指定」は URL だけでは選び直せないので、リンクにしない
+    expect(custom.tagName).toBe("SPAN");
   });
 
-  it("未知の qdr ではどの控えも選択中にしない", () => {
+  it("設定に無い期間は、その名前で選択中に出す", () => {
+    show(`${BASE}&tbs=qdr:h5`);
+    expect(selected()).toEqual(["5 hours"]);
+  });
+
+  it("読めない qdr でも、何かで絞り込んでいることは示す", () => {
     show(`${BASE}&tbs=qdr:zz9`);
-    expect(selected()).toEqual([]);
-    expect(screen.queryByText(/Custom range/)).toBeNull();
+    expect(selected()).toEqual(["Custom range"]);
   });
 
   it("プリセットが空でも「全期間」だけは出る", () => {
@@ -115,6 +122,29 @@ describe("Card のリンク先", () => {
     show(`${BASE}&lr=lang_en`);
     expect(new URL(option("Japanese").href).searchParams.get("lr")).toBe("lang_ja");
     expect(new URL(option("Any language").href).searchParams.get("lr")).toBeNull();
+  });
+});
+
+describe("Card の SNS 抜き", () => {
+  it("押すと、登録したサイトをまとめて除外する", () => {
+    show(BASE, { sites: ["x.com", "tiktok.com"] });
+    const q = new URL(option("No social").href).searchParams.get("q");
+    expect(q).toBe("typescript -site:x.com -site:tiktok.com");
+  });
+
+  it("オンの間は、その分を除外の欄にひとつずつ出さない", () => {
+    show(BASE.replace("q=typescript", "q=typescript+-site:x.com+-foo"), { sites: ["x.com"] });
+    expect(option("No social").getAttribute("aria-current")).toBe("true");
+    expect(screen.queryByText("site:x.com")).toBeNull();
+    expect(option("Remove “foo” from the exclusions")).toBeTruthy();
+  });
+
+  it("サイトが 0 件か、設定で消していれば出さない", () => {
+    show(BASE, { sites: [] });
+    expect(screen.queryByText("No social")).toBeNull();
+    cleanup();
+    show(BASE, { showSns: false });
+    expect(screen.queryByText("No social")).toBeNull();
   });
 });
 

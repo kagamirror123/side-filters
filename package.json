@@ -2,7 +2,7 @@
   "name": "side-filters",
   "version": "1.0.3",
   "private": true,
-  "description": "Google 検索結果の右カラムに期間・言語・検索語の絞り込みチップを出す Chrome 拡張",
+  "description": "Google 検索結果に期間・言語・検索語の絞り込みを出す Chrome 拡張",
   "type": "module",
   "scripts": {
     "dev": "wxt",
@@ -17,8 +17,6 @@
     "fmt:check": "oxfmt --check ."
   },
   "dependencies": {
-    "@cloudflare/kumo": "^2.22.0",
-    "@phosphor-icons/react": "^2.1.10",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },

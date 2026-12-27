@@ -1,7 +1,8 @@
 import { fakeBrowser } from "wxt/testing/fake-browser";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
   defaultSettings,
+  keepPlacementFrom1x,
   loadSettings,
   normalizeSettings,
   saveSettings,
@@ -9,172 +10,133 @@ import {
   type Settings,
 } from "./settings";
 
-const t = (key: string) => `#${key}`;
-const defaults = defaultSettings(t);
+const defaults = defaultSettings();
+
+/** 既定とすべて違う設定 */
+const custom: Settings = {
+  placement: "wide",
+  terms: ["h", "m2"],
+  langs: ["lang_fr"],
+  sites: ["example.com"],
+  showLangs: false,
+  showSns: false,
+  showQuery: false,
+  theme: "dark",
+};
 
 describe("defaultSettings", () => {
-  it("期間 6 つ・言語 2 つ・言語セクション表示", () => {
-    expect(defaults.terms.map((x) => x.qdr)).toEqual(["d", "w", "m", "m6", "y", "y3"]);
-    expect(defaults.langs.map((x) => x.lr)).toEqual(["lang_ja", "lang_en"]);
-    expect(defaults.showLangs).toBe(true);
-    expect(defaults.showQuery).toBe(true);
-    expect(defaults.placement).toBe("results");
-    expect(defaults.theme).toBe("system");
-    expect(defaults.terms[0]!.label).toBe("#termDay");
+  it("新しく入れた人には、上に、期間 6 つ・言語 2 つ・SNS 抜きを出す", () => {
+    expect(defaults).toMatchObject({
+      placement: "top",
+      terms: ["d", "w", "m", "m6", "y", "y3"],
+      langs: ["lang_ja", "lang_en"],
+      showLangs: true,
+      showSns: true,
+      showQuery: true,
+      theme: "system",
+    });
+    expect(defaults.sites).toContain("x.com");
   });
 });
 
 describe("normalizeSettings", () => {
-  it("オブジェクト以外は既定に戻す", () => {
-    for (const raw of [undefined, null, "x", 1, []])
-      expect(normalizeSettings(raw, defaults)).toEqual(defaults);
+  it("保存が無ければ既定にする", () => {
+    for (const raw of [undefined, null]) expect(normalizeSettings(raw)).toEqual(defaults);
   });
+
   it("正しい値はそのまま通す", () => {
-    const s: Settings = {
-      terms: [{ label: "1週間", qdr: "w" }],
-      langs: [{ label: "英語", lr: "lang_en" }],
+    expect(normalizeSettings(custom)).toEqual(custom);
+  });
+
+  it("保存があるのに場所が読めなければ「右」にする（1.x の人の場所を変えない）", () => {
+    for (const raw of [{}, { placement: "left" }, { placement: 1 }, "x", []]) {
+      expect(normalizeSettings(raw).placement).toBe("results");
+    }
+  });
+
+  it("1.x の形（ラベル付き）からは、中の値だけを引き継ぐ", () => {
+    const out = normalizeSettings({
+      terms: [
+        { label: "今週", qdr: "w" },
+        { label: "半年", qdr: "m6" },
+      ],
+      langs: [{ label: "日本語", lr: "lang_ja" }],
       showLangs: false,
       showQuery: true,
       placement: "wide",
       theme: "light",
-    };
-    expect(normalizeSettings(s, defaults)).toEqual(s);
+    });
+    expect(out).toEqual({
+      ...defaults,
+      placement: "wide",
+      terms: ["w", "m6"],
+      langs: ["lang_ja"],
+      showLangs: false,
+      theme: "light",
+    });
   });
 
-  it("置き場所は 2 つの値だけ通し、それ以外は既定へ", () => {
-    for (const placement of ["results", "wide"]) {
-      expect(normalizeSettings({ placement }, defaults).placement).toBe(placement);
-    }
-    for (const placement of ["", "right", 1, null]) {
-      expect(normalizeSettings({ placement }, defaults).placement).toBe("results");
-    }
-  });
-
-  it("テーマは 3 つの値だけ通し、それ以外は既定へ", () => {
-    for (const theme of ["system", "light", "dark"]) {
-      expect(normalizeSettings({ theme }, defaults).theme).toBe(theme);
-    }
-    for (const theme of ["", "auto", 1, null, undefined]) {
-      expect(normalizeSettings({ theme }, defaults).theme).toBe("system");
-    }
-  });
   it("壊れた項目だけ既定へ戻す", () => {
-    const out = normalizeSettings(
-      { terms: "oops", langs: [{ label: "英語", lr: "lang_en" }], showLangs: "yes" },
-      defaults,
-    );
-    expect(out.terms).toEqual(defaults.terms);
-    expect(out.langs).toEqual([{ label: "英語", lr: "lang_en" }]);
-    expect(out.showLangs).toBe(true);
+    const out = normalizeSettings({
+      terms: "oops",
+      langs: ["lang_en"],
+      sites: 1,
+      showLangs: "yes",
+      showSns: 0,
+      theme: "auto",
+    });
+    expect(out).toEqual({ ...defaults, placement: "results", langs: ["lang_en"] });
   });
+
   it("配列の中の不正な要素だけ捨てる", () => {
-    const out = normalizeSettings(
-      {
-        terms: [
-          { label: "ok", qdr: "w" },
-          { label: "", qdr: "d" },
-          { label: "bad", qdr: "3d" },
-          null,
-          "x",
-        ],
-        langs: [
-          { label: "bad", lr: "ja" },
-          { label: 1, lr: "lang_ja" },
-        ],
-      },
-      defaults,
-    );
-    expect(out.terms).toEqual([{ label: "ok", qdr: "w" }]);
-    // 全部落ちても既定は復活させない。配列である以上、利用者の設定として扱う
-    expect(out.langs).toEqual([]);
+    const out = normalizeSettings({
+      terms: ["w", "3d", { qdr: "zz" }, null, 1],
+      langs: ["ja", 1, "lang_zh-CN"],
+      sites: ["a b", "https://www.example.com/path", null],
+    });
+    expect(out.terms).toEqual(["w"]);
+    expect(out.langs).toEqual(["lang_zh-CN"]);
+    expect(out.sites).toEqual(["example.com"]);
   });
-  it("空配列は利用者の設定としてそのまま通す（既定を復活させない）", () => {
-    const out = normalizeSettings({ terms: [], langs: [] }, defaults);
-    expect(out.terms).toEqual([]);
-    expect(out.langs).toEqual([]);
+
+  it("空の一覧は利用者の設定としてそのまま通す（既定を復活させない）", () => {
+    expect(normalizeSettings({ terms: [], langs: [], sites: [] })).toMatchObject({
+      terms: [],
+      langs: [],
+      sites: [],
+    });
+    // 全部落ちたときも同じ。配列である以上、利用者の設定として扱う
+    expect(normalizeSettings({ langs: ["ja"] }).langs).toEqual([]);
   });
-  it("配列でないときだけ既定へ戻す", () => {
-    for (const raw of [{ terms: undefined }, { terms: "x" }, { terms: 1 }, { terms: {} }]) {
-      expect(normalizeSettings(raw, defaults).terms).toEqual(defaults.terms);
-    }
-  });
-  it("同じ qdr / lr の行は先に出てきた 1 つだけ残す", () => {
-    const out = normalizeSettings(
-      {
-        terms: [
-          { label: "1週間", qdr: "w" },
-          { label: "week", qdr: "w" },
-          { label: "1か月", qdr: "m" },
-        ],
-        langs: [
-          { label: "日本語", lr: "lang_ja" },
-          { label: "Japanese", lr: "lang_ja" },
-        ],
-      },
-      defaults,
-    );
-    expect(out.terms).toEqual([
-      { label: "1週間", qdr: "w" },
-      { label: "1か月", qdr: "m" },
+
+  it("同じ長さの期間は、書き方が違っても先に出てきた 1 つだけ残す", () => {
+    expect(normalizeSettings({ terms: ["w", "d7", "y", "m12", "h24", "d"] }).terms).toEqual([
+      "w",
+      "y",
+      "h24",
     ]);
-    expect(out.langs).toEqual([{ label: "日本語", lr: "lang_ja" }]);
   });
-  it("ラベルは前後の空白を落とし、長すぎれば切る", () => {
-    const out = normalizeSettings(
-      { terms: [{ label: `  ${"a".repeat(60)}  `, qdr: "d" }] },
-      defaults,
-    );
-    expect(out.terms[0]!.label).toBe("a".repeat(40));
-  });
-  it("言語コードは lang_xx 形式だけ", () => {
-    const out = normalizeSettings(
-      {
-        langs: [
-          { label: "a", lr: "lang_zh-CN" },
-          { label: "b", lr: "lang_en" },
-          { label: "c", lr: "en" },
-        ],
-      },
-      defaults,
-    );
-    expect(out.langs.map((x) => x.lr)).toEqual(["lang_zh-CN", "lang_en"]);
+
+  it("同じ言語とサイトも 1 つだけ残す", () => {
+    const out = normalizeSettings({
+      langs: ["lang_ja", "lang_ja"],
+      sites: ["x.com", "www.x.com"],
+    });
+    expect(out.langs).toEqual(["lang_ja"]);
+    expect(out.sites).toEqual(["x.com"]);
   });
 });
 
 describe("storage", () => {
-  beforeEach(() => {
-    fakeBrowser.reset();
-    // 既定ラベルは i18n から引く。fake-browser では未実装なので差し替える
-    vi.spyOn(fakeBrowser.i18n, "getMessage").mockImplementation((key: string) => `#${key}`);
-  });
+  beforeEach(() => fakeBrowser.reset());
 
   it("未保存なら既定を返す", async () => {
     expect(await loadSettings()).toEqual(defaults);
   });
 
   it("保存して読み戻せる", async () => {
-    const s: Settings = {
-      terms: [{ label: "1日", qdr: "d" }],
-      langs: [{ label: "日本語", lr: "lang_ja" }],
-      showLangs: false,
-      showQuery: false,
-      placement: "results",
-      theme: "dark",
-    };
-    await saveSettings(s);
-    expect(await loadSettings()).toEqual(s);
-  });
-
-  it("壊れた項目だけ既定へ戻し、空配列はそのまま読み戻す", async () => {
-    await fakeBrowser.storage.sync.set({ settings: { terms: 1, langs: [], showLangs: false } });
-    expect(await loadSettings()).toEqual({ ...defaults, langs: [], showLangs: false });
-  });
-
-  it("空のプリセットを保存すると、読み戻しても空のまま", async () => {
-    await saveSettings({ ...defaults, terms: [], langs: [] });
-    const loaded = await loadSettings();
-    expect(loaded.terms).toEqual([]);
-    expect(loaded.langs).toEqual([]);
+    await saveSettings(custom);
+    expect(await loadSettings()).toEqual(custom);
   });
 
   it("変更を監視でき、解除できる", async () => {
@@ -185,5 +147,29 @@ describe("storage", () => {
     unwatch();
     await saveSettings({ ...defaults, showLangs: true });
     expect(seen).toEqual([false]);
+  });
+});
+
+describe("1.x からの更新", () => {
+  beforeEach(() => fakeBrowser.reset());
+
+  const stored = async () => (await fakeBrowser.storage.sync.get()) as { settings?: unknown };
+
+  it("一度も設定を保存していない人は「右」のままにする", async () => {
+    await keepPlacementFrom1x("1.0.3");
+    expect(await loadSettings()).toEqual({ ...defaults, placement: "results" });
+  });
+
+  it("保存した設定がある人の分は書き換えない", async () => {
+    const saved = { terms: [{ label: "今週", qdr: "w" }], placement: "wide" };
+    await fakeBrowser.storage.sync.set({ settings: saved });
+    await keepPlacementFrom1x("1.0.3");
+    expect((await stored()).settings).toEqual(saved);
+  });
+
+  it("2.0 から使い始めた人は、次の更新でも「上」のままにする", async () => {
+    for (const version of ["2.0.0", "10.1.0", undefined]) await keepPlacementFrom1x(version);
+    expect((await stored()).settings).toBeUndefined();
+    expect((await loadSettings()).placement).toBe("top");
   });
 });

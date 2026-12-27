@@ -1,11 +1,12 @@
 // @vitest-environment happy-dom
-// カードと設定画面に axe をかける。決まった入力に対する回帰検査で、
+// バー・カード・設定画面に axe をかける。決まった入力に対する回帰検査で、
 // 実際の配色コントラストと focus の見え方は実 Chrome で確認する（docs/DESIGN.md）
-import { cleanup, render } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import axe, { type Result } from "axe-core";
 import { fakeBrowser } from "wxt/testing/fake-browser";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { App } from "@/entrypoints/options/App";
+import { Bar } from "@/entrypoints/google.content/Bar";
 import { Card } from "@/entrypoints/google.content/Card";
 import { defaultSettings } from "@/lib/settings";
 
@@ -30,7 +31,7 @@ function describeViolations(found: Result[]): string {
   return found.map((v) => `${v.id}: ${v.nodes.map((n) => n.html).join(" / ")}`).join("\n");
 }
 
-describe("カードのアクセシビリティ", () => {
+describe("バーとカードのアクセシビリティ", () => {
   const cases: [string, string][] = [
     ["期間指定なし", "https://www.google.com/search?q=typescript"],
     ["プリセット選択中", "https://www.google.com/search?q=typescript&tbs=qdr:w"],
@@ -43,11 +44,13 @@ describe("カードのアクセシビリティ", () => {
   ];
 
   for (const [name, url] of cases) {
-    it(name, async () => {
-      const { container } = render(<Card url={url} settings={defaultSettings()} />);
-      const found = await violations(container);
-      expect(describeViolations(found)).toBe("");
-    });
+    for (const [part, Part] of Object.entries({ Bar, Card })) {
+      it(`${part}: ${name}`, async () => {
+        const { container } = render(<Part url={url} settings={defaultSettings()} />);
+        const found = await violations(container);
+        expect(describeViolations(found)).toBe("");
+      });
+    }
   }
 });
 
@@ -57,19 +60,18 @@ describe("設定画面のアクセシビリティ", () => {
     expect(describeViolations(await violations(container))).toBe("");
   });
 
-  it("エラーのある行を含む設定", async () => {
+  it("どれも空か、消してある設定", async () => {
     const { container } = render(
-      <App
-        initial={{
-          ...defaultSettings(),
-          terms: [
-            { label: "", qdr: "w" },
-            { label: "Duplicate", qdr: "w" },
-          ],
-          langs: [{ label: "Broken", lr: "ja" }],
-        }}
-      />,
+      <App initial={{ ...defaultSettings(), terms: [], langs: [], sites: [], showQuery: false }} />,
     );
+    expect(describeViolations(await violations(container))).toBe("");
+  });
+
+  it("期間が重なって理由が出ているとき", async () => {
+    const { container } = render(<App initial={{ ...defaultSettings(), terms: ["w", "d3"] }} />);
+    const count = screen.getAllByLabelText("Number")[1]!;
+    fireEvent.change(count, { target: { value: "7" } });
+    expect(screen.getAllByRole("alert").length).toBeGreaterThan(0);
     expect(describeViolations(await violations(container))).toBe("");
   });
 });

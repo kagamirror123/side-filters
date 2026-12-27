@@ -1,10 +1,13 @@
-// カードをどこに挿すかを決める。依存する id は #rcnt / #center_col / #rhs の 3 つだけ（docs/DESIGN.md）
+// バーとカードをどこに挿すかを決める。依存する id は #rcnt / #center_col / #rhs の 3 つだけ（docs/DESIGN.md）
 
-export type SlotMode = "rhs" | "grid" | "wide";
+export type SlotMode = "top" | "rhs" | "grid" | "wide";
 
 export interface Slot {
   mode: SlotMode;
-  /** rhs: この要素の先頭に入れる。grid / wide: この要素（#center_col）の直後に入れる */
+  /**
+   * top: この要素（#rcnt）の直前に入れる。rhs: この要素の先頭に入れる。
+   * grid / wide: この要素（#center_col）の直後に入れる
+   */
   anchor: Element;
 }
 
@@ -82,9 +85,20 @@ export function findSlot(doc: Document, wide = false): Slot | null {
   return { mode: "grid", anchor: centerCol };
 }
 
+/**
+ * バーの置き場所。検索結果を後から押し下げないよう、#rcnt が現れた時点で決める。
+ * 解析中（parsing）は #center_col がまだ無くてもよい。解析が終わっても無ければ、知らない構造なので出さない
+ */
+export function findTopSlot(doc: Document, parsing: boolean): Slot | null {
+  const rcnt = doc.querySelector("#rcnt");
+  if (!rcnt || !(parsing || rcnt.querySelector("#center_col"))) return null;
+  return { mode: "top", anchor: rcnt };
+}
+
 /** host を slot に差し込み、CSS が拾えるように data-slot を付ける（grid のとき grid-column を当てる） */
 export function attachHost(host: HTMLElement, slot: Slot): void {
   host.dataset.slot = slot.mode;
-  if (slot.mode === "rhs") slot.anchor.prepend(host);
+  if (slot.mode === "top") slot.anchor.before(host);
+  else if (slot.mode === "rhs") slot.anchor.prepend(host);
   else slot.anchor.after(host);
 }

@@ -1,44 +1,52 @@
-import { useId, useState, type ComponentProps, type ReactNode } from "react";
-import { Button } from "@cloudflare/kumo/components/button";
-import { Input } from "@cloudflare/kumo/components/input";
-import { Select } from "@cloudflare/kumo/components/select";
-import { Switch } from "@cloudflare/kumo/components/switch";
-import { ArrowDownIcon, ArrowUpIcon, PlusIcon, TrashIcon } from "@phosphor-icons/react";
+import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { browser } from "wxt/browser";
+import { langName } from "@/lib/langs";
 import {
-  defaultSettings,
-  saveSettings,
-  type LangPreset,
+  PLACEMENTS,
+  THEMES,
   type Placement,
   type Settings,
-  type TermPreset,
   type ThemePreference,
 } from "@/lib/settings";
-import { formatQdr, isValidLangCode, parseQdr, QDR_UNITS, type QdrUnit } from "@/lib/url";
-import { useAutoSave } from "./autosave";
-import { PlacementChoice } from "./PlacementChoice";
-import { applyTheme } from "./theme";
+import { insertByLength, lengthKey, lengthName, suggestions, unitName } from "@/lib/terms";
+import { QDR_UNITS, type QdrParts } from "@/lib/url";
+import { Chips, Offer, type Announce } from "./Chips";
+import { useFocusNext } from "./hooks";
+import { Icon, Logo } from "./icons";
+import { Scene } from "./Scene";
+import { duplicateOf, move, newTerm, toSettings, useStore, type Store } from "./store";
+import {
+  CountInput,
+  focusInside,
+  IconButton,
+  LangMenu,
+  Problem,
+  ResetButton,
+  SaveStatus,
+  Segmented,
+  SiteForm,
+  Switch,
+} from "./ui";
 
 const t = browser.i18n.getMessage;
 
-const UNIT_LABELS: Record<QdrUnit, string> = {
-  h: t("unitHour"),
-  d: t("unitDay"),
-  w: t("unitWeek"),
-  m: t("unitMonth"),
-  y: t("unitYear"),
+const PLACEMENT_TEXT: Record<Placement, { name: string; detail: string }> = {
+  top: { name: t("placementTop"), detail: t("placementTopDetail") },
+  results: { name: t("placementResults"), detail: t("placementResultsDetail") },
+  wide: { name: t("placementWide"), detail: t("placementWideDetail") },
 };
 
-const UNIT_ITEMS = QDR_UNITS.map((unit) => ({ label: UNIT_LABELS[unit], value: unit }));
+const THEME_NAME: Record<ThemePreference, string> = {
+  system: t("themeSystem"),
+  light: t("themeLight"),
+  dark: t("themeDark"),
+};
 
-const THEME_ITEMS: { label: string; value: ThemePreference }[] = [
-  { label: t("themeSystem"), value: "system" },
-  { label: t("themeLight"), value: "light" },
-  { label: t("themeDark"), value: "dark" },
-];
+/** 「日本語、英語」のように並べる。区切りは UI 言語に合わせる */
+const LIST = new Intl.ListFormat(browser.i18n.getUILanguage(), { type: "conjunction" });
 
-/** 言語コードの入力候補。ここに無いコードも手で入れられる */
-const LANG_SUGGESTIONS = [
+/** 最初から見せておく言語の候補。残りは「ほかの言語」の中 */
+const COMMON_LANGS = [
   "lang_ja",
   "lang_en",
   "lang_zh-CN",
@@ -46,434 +54,368 @@ const LANG_SUGGESTIONS = [
   "lang_ko",
   "lang_fr",
   "lang_de",
-  "lang_es",
-  "lang_pt",
-  "lang_ru",
 ];
 
-function move<T>(items: T[], from: number, to: number): T[] {
-  if (to < 0 || to >= items.length) return items;
-  const next = [...items];
-  const [moved] = next.splice(from, 1);
-  next.splice(to, 0, moved!);
-  return next;
+/** 「ほかの長さ」を開いたときの最初の値。月の候補が残っていれば、そちらを使う */
+const FIRST_LENGTH: QdrParts = { count: 2, unit: "m" };
+
+/** 同じ長さの期間が 2 つあるときの説明 */
+function repeats(term: QdrParts, other: QdrParts): string {
+  const names = [lengthName(term), lengthName(other)] as [string, string];
+  return names[0] === names[1] ? t("optionsTermRepeated", names[0]) : t("optionsTermSame", names);
 }
 
-/** その行より前に同じ値があるか。同じ絞り込みのプリセットは 1 つしか保存できない */
-function isDuplicate(values: string[], index: number): boolean {
-  return values.indexOf(values[index]!) !== index;
-}
-
-/** 入力欄へそのまま広げる、エラーとの関連付け */
-interface FieldProps {
-  "aria-invalid"?: true;
-  "aria-describedby"?: string;
-}
-
-interface CellProps {
-  name: string;
-  span: string;
-  /** 入っていれば赤枠とメッセージを出し、入力欄と関連付ける */
-  error?: string;
-  children: (field: FieldProps) => ReactNode;
-}
-
-/**
- * 入力欄 1 つぶんの枠。幅はここで決める（kumo の className は内側の input に付くので、
- * 外側に自前の枠を置かないと列幅を揃えられない）。
- * 見出しは列見出しが受け持つので、狭いときだけ各欄の上に出す。
- */
-function Cell({ name, span, error, children }: CellProps) {
-  const errorId = `${useId()}-error`;
-  const field: FieldProps =
-    error === undefined ? {} : { "aria-invalid": true, "aria-describedby": errorId };
-
+/** 数と単位を選ぶ。単位は5つとも見せる */
+function LengthPicker({
+  length,
+  onChange,
+  problem,
+}: {
+  length: QdrParts;
+  onChange: (length: QdrParts) => void;
+  problem?: string;
+}) {
+  const id = useId();
+  const count = (next: number) => onChange({ ...length, count: Math.min(999, Math.max(1, next)) });
   return (
-    <div className={`cell cell-${span}`} data-invalid={error ? "" : undefined}>
-      <span className="cell-name">{name}</span>
-      {children(field)}
-      {error ? (
-        <span className="cell-error" id={errorId}>
-          {error}
+    <>
+      <div className="picker">
+        <span className="stepper">
+          <IconButton
+            icon="minus"
+            label="−1"
+            disabled={length.count <= 1}
+            onClick={() => count(length.count - 1)}
+          />
+          <CountInput value={length.count} onCount={count} describedBy={problem ? id : undefined} />
+          <IconButton icon="plus" label="+1" onClick={() => count(length.count + 1)} />
         </span>
-      ) : null}
-    </div>
-  );
-}
-
-/** 数の欄。打っている間は文字のまま持ち、1 以上の数になったときだけ伝える */
-function CountInput({
-  count,
-  onCount,
-  ...props
-}: ComponentProps<typeof Input> & { count: number; onCount: (count: number) => void }) {
-  const [draft, setDraft] = useState<string | null>(null);
-  return (
-    <Input
-      {...props}
-      type="number"
-      autoComplete="off"
-      min={1}
-      value={draft ?? String(count)}
-      onChange={(event) => {
-        setDraft(event.target.value);
-        const next = Math.floor(Number(event.target.value));
-        if (next >= 1) onCount(next);
-      }}
-      onBlur={() => setDraft(null)}
-    />
-  );
-}
-
-interface RowProps {
-  index: number;
-  count: number;
-  /** 削除ボタンの読み上げ名に入れる、この行のラベル */
-  label: string;
-  onMove: (from: number, to: number) => void;
-  onRemove: (index: number) => void;
-  children: ReactNode;
-}
-
-function Row({ index, count, label, onMove, onRemove, children }: RowProps) {
-  return (
-    <li className="row">
-      <div className="cells">{children}</div>
-      <div className="row-actions">
-        <Button
-          shape="square"
-          variant="ghost"
-          size="sm"
-          icon={<ArrowUpIcon />}
-          aria-label={t("optionsMoveUp")}
-          disabled={index === 0}
-          onClick={() => onMove(index, index - 1)}
-        />
-        <Button
-          shape="square"
-          variant="ghost"
-          size="sm"
-          icon={<ArrowDownIcon />}
-          aria-label={t("optionsMoveDown")}
-          disabled={index === count - 1}
-          onClick={() => onMove(index, index + 1)}
-        />
-        <Button
-          shape="square"
-          variant="ghost"
-          size="sm"
-          icon={<TrashIcon />}
-          // どの行の削除かを名前だけで分かるようにする（同じ「削除」が並ばない）
-          aria-label={label.trim() === "" ? t("optionsRemove") : t("optionsRemoveNamed", label)}
-          onClick={() => onRemove(index)}
+        <Segmented
+          label={t("optionsFieldUnit")}
+          value={length.unit}
+          options={QDR_UNITS.map((unit) => ({ value: unit, label: unitName(unit, length.count) }))}
+          onChange={(unit) => onChange({ ...length, unit })}
         />
       </div>
-    </li>
+      {problem ? <Problem id={id}>{problem}</Problem> : null}
+    </>
   );
 }
 
-interface SectionProps {
-  heading: string;
-  /** 列見出し。[表示名, 幅の種類] の並び */
-  columns: [string, string][];
-  empty: string;
-  addLabel: string;
-  onAdd: () => void;
-  isEmpty: boolean;
+/** 出すもの1つぶんの帯。左に名前と切り替え、右に中身 */
+function Band({
+  name,
+  note,
+  shown,
+  onShow,
+  children,
+}: {
+  name: string;
+  note?: string;
+  shown?: boolean;
+  onShow?: (shown: boolean) => void;
   children: ReactNode;
-}
-
-function Section({ heading, columns, empty, addLabel, onAdd, isEmpty, children }: SectionProps) {
+}) {
+  const id = useId();
   return (
-    <section className="section">
-      <h2 className="section-heading">{heading}</h2>
-      {isEmpty ? (
-        <p className="empty">{empty}</p>
-      ) : (
-        <div className="rows-wrap">
-          <div className="rows-head" aria-hidden="true">
-            {columns.map(([name, span]) => (
-              <span key={name} className={`cell-${span}`}>
-                {name}
-              </span>
-            ))}
-          </div>
-          <ul className="rows">{children}</ul>
-        </div>
-      )}
-      <div>
-        <Button variant="secondary" size="sm" icon={<PlusIcon />} onClick={onAdd}>
-          {addLabel}
-        </Button>
+    <section className="band" aria-labelledby={id}>
+      <div className="band-head">
+        <h3 id={id}>{name}</h3>
+        {onShow ? <Switch checked={shown ?? true} onChange={onShow} labelledBy={id} /> : null}
+        {note ? <p>{note}</p> : null}
       </div>
+      <div className="band-body">{children}</div>
     </section>
   );
 }
 
-/**
- * 保存の状態。「保存しました」は書き込みが成功してから出す。
- * 失敗はそのまま消さず、やり直せるようにする
- */
-function SaveStatus({
-  state,
-  incomplete,
-  onRetry,
-}: {
-  state: ReturnType<typeof useAutoSave>["state"];
-  /** 不正な行があり、保存したのは残りだけか */
-  incomplete: boolean;
-  onRetry: () => void;
-}) {
-  const message =
-    state === "saving"
-      ? t("optionsSaving")
-      : state === "saved"
-        ? incomplete
-          ? t("optionsSavedWithErrors")
-          : t("optionsSaved")
-        : "";
+function Terms({ store, announce }: { store: Store; announce: Announce }) {
+  const { terms } = store.settings;
+  const focusNext = useFocusNext();
+  const other = useId();
+  const otherPanel = useRef<HTMLFormElement>(null);
+  const [draft, setDraft] = useState<QdrParts>(FIRST_LENGTH);
+
+  const add = (length: QdrParts) => {
+    store.update({ terms: insertByLength(terms, newTerm(length)) });
+    announce(t("optionsAdded", lengthName(length)));
+  };
+  const taken = terms.some((term) => lengthKey(term) === lengthKey(draft));
+  const offers = suggestions(terms);
 
   return (
-    <p className="save-status" data-state={state}>
-      <span role="status">{message}</span>
-      {state === "error" ? (
+    <Band name={t("sectionTerms")} note={t("optionsTermsNote")}>
+      <Chips
+        anchor="term"
+        items={terms.map((term, index) => ({
+          id: term.id,
+          name: lengthName(term),
+          invalid: duplicateOf(terms, index) !== undefined,
+        }))}
+        empty={t("optionsTermsEmpty")}
+        addKey="other-length"
+        announce={announce}
+        onMove={(from, to) => store.update({ terms: move(terms, from, to) })}
+        onRemove={(index) => store.update({ terms: terms.toSpliced(index, 1) })}
+        fields={(index) => {
+          const term = terms[index]!;
+          // ピルの下の説明は開いた欄に隠れる。直しているのが先の方でも、欄の中で伝える
+          const same = terms.find(
+            (other) => other !== term && lengthKey(other) === lengthKey(term),
+          );
+          return (
+            <LengthPicker
+              length={term}
+              problem={same ? repeats(term, same) : undefined}
+              onChange={(length) =>
+                store.update({ terms: terms.with(index, { ...term, ...length }) })
+              }
+            />
+          );
+        }}
+      />
+      {terms.map((term, index) => {
+        const same = duplicateOf(terms, index);
+        return same ? (
+          <Problem key={term.id} id={`repeats-${term.id}`}>
+            {repeats(term, same)}
+          </Problem>
+        ) : null;
+      })}
+      <ul className="offers" aria-label={t("optionsTermsAdd")}>
+        {offers.map((length, index) => (
+          <Offer
+            key={lengthKey(length)}
+            name={lengthName(length)}
+            focusKey={`offer-${lengthKey(length)}`}
+            onAdd={() => {
+              const next = offers[index + 1];
+              add(length);
+              // 押したピルは無くなるので、次の候補へ移して続けて足せるようにする
+              focusNext(next ? `offer-${lengthKey(next)}` : "other-length");
+            }}
+          />
+        ))}
+        <li>
+          <button
+            type="button"
+            className="offer"
+            popoverTarget={other}
+            data-focus="other-length"
+            style={{ anchorName: "--other-length" }}
+            onClick={() => setDraft(offers.find(({ unit }) => unit === "m") ?? FIRST_LENGTH)}
+          >
+            <span>{t("optionsTermsOther")}</span>
+            <Icon name="chevron" size={16} weight={2} />
+          </button>
+          <form
+            className="menu editor"
+            id={other}
+            ref={otherPanel}
+            popover="auto"
+            style={{ positionAnchor: "--other-length" }}
+            aria-label={t("optionsTermsOther")}
+            noValidate
+            onToggle={focusInside}
+            onSubmit={(event: FormEvent) => {
+              event.preventDefault();
+              if (taken) return;
+              add(draft);
+              otherPanel.current?.hidePopover();
+            }}
+          >
+            <LengthPicker
+              length={draft}
+              problem={taken ? t("optionsTermExists", lengthName(draft)) : undefined}
+              onChange={setDraft}
+            />
+            <button type="submit" className="fill-button" disabled={taken}>
+              {t("optionsAddNamed", lengthName(draft))}
+            </button>
+          </form>
+        </li>
+      </ul>
+    </Band>
+  );
+}
+
+function Langs({ store, announce }: { store: Store; announce: Announce }) {
+  const { langs, showLangs } = store.settings;
+  const focusNext = useFocusNext();
+  const add = (code: string) => {
+    store.update({ langs: [...langs, code] });
+    announce(t("optionsAdded", langName(code)));
+  };
+  const offers = COMMON_LANGS.filter((code) => !langs.includes(code)).slice(0, 3);
+
+  return (
+    <Band
+      name={t("sectionLangs")}
+      shown={showLangs}
+      onShow={(next) => store.update({ showLangs: next })}
+    >
+      {showLangs ? (
         <>
-          <span role="alert">{t("optionsSaveFailed")}</span>
-          <Button variant="secondary" size="sm" onClick={onRetry}>
-            {t("optionsSaveRetry")}
-          </Button>
+          <Chips
+            anchor="lang"
+            items={langs.map((code) => ({ id: code, name: langName(code) }))}
+            empty={t("optionsLangsEmpty")}
+            addKey="add-lang"
+            announce={announce}
+            onMove={(from, to) => store.update({ langs: move(langs, from, to) })}
+            onRemove={(index) => store.update({ langs: langs.toSpliced(index, 1) })}
+          />
+          <ul className="offers" aria-label={t("optionsLangsAdd")}>
+            {offers.map((code, index) => (
+              <Offer
+                key={code}
+                name={langName(code)}
+                focusKey={`offer-${code}`}
+                onAdd={() => {
+                  const next = offers[index + 1];
+                  add(code);
+                  focusNext(next ? `offer-${next}` : "add-lang");
+                }}
+              />
+            ))}
+            <li>
+              <LangMenu hidden={[...langs, ...offers]} onAdd={add} />
+            </li>
+          </ul>
         </>
-      ) : null}
-    </p>
+      ) : (
+        <p className="none">{LIST.format(langs.map(langName))}</p>
+      )}
+    </Band>
+  );
+}
+
+function Social({ store, announce }: { store: Store; announce: Announce }) {
+  const { sites, showSns } = store.settings;
+  const focusNext = useFocusNext();
+  return (
+    <Band
+      name={t("toggleSns")}
+      note={t("optionsSitesNote")}
+      shown={showSns}
+      onShow={(next) => store.update({ showSns: next })}
+    >
+      {showSns ? (
+        <ul className="chips" aria-label={t("optionsSitesNote")}>
+          {sites.length === 0 ? <li className="none">{t("optionsSitesEmpty")}</li> : null}
+          {sites.map((site, index) => (
+            <li className="chip" data-plain="" key={site}>
+              <span className="chip-body" title={site}>
+                {site}
+              </span>
+              <IconButton
+                icon="x"
+                size={15}
+                label={t("optionsRemoveNamed", site)}
+                focusKey={`remove-${site}`}
+                onClick={() => {
+                  const next = sites[index + 1] ?? sites[index - 1];
+                  store.update({ sites: sites.filter((one) => one !== site) });
+                  focusNext(next ? `remove-${next}` : "add-site");
+                  announce(t("optionsRemoved", site));
+                }}
+              />
+            </li>
+          ))}
+          <li className="site-slot">
+            <SiteForm
+              sites={sites}
+              onAdd={(added) => {
+                store.update({ sites: [...sites, ...added] });
+                announce(added.map((site) => t("optionsAdded", site)).join(" "));
+              }}
+            />
+          </li>
+        </ul>
+      ) : (
+        <p className="none">
+          {sites.length === 1
+            ? t("optionsSitesCountOne")
+            : t("optionsSitesCount", String(sites.length))}
+        </p>
+      )}
+    </Band>
   );
 }
 
 export function App({ initial }: { initial: Settings }) {
-  const [settings, setSettings] = useState(initial);
-  const save = useAutoSave(saveSettings);
-
-  const update = (next: Settings) => {
-    setSettings(next);
-    save.push(next);
-  };
-
-  const setTerms = (terms: TermPreset[]) => update({ ...settings, terms });
-  const setLangs = (langs: LangPreset[]) => update({ ...settings, langs });
-
-  const editTerm = (index: number, patch: Partial<TermPreset>) =>
-    setTerms(settings.terms.map((term, i) => (i === index ? { ...term, ...patch } : term)));
-
-  const editLang = (index: number, patch: Partial<LangPreset>) =>
-    setLangs(settings.langs.map((lang, i) => (i === index ? { ...lang, ...patch } : lang)));
-
-  // 行ごとの検証。storage には normalizeSettings を通った行だけが入るので、
-  // 落ちる行があるあいだは「保存しました」とだけ言わない（docs/DESIGN.md）
-  const qdrs = settings.terms.map((term) => term.qdr);
-  const lrs = settings.langs.map((lang) => lang.lr);
-
-  const termErrors = settings.terms.map((term, index) =>
-    term.label.trim() === ""
-      ? { label: t("optionsErrorLabel") }
-      : isDuplicate(qdrs, index)
-        ? { unit: t("optionsErrorDuplicateTerm") }
-        : {},
-  );
-  const langErrors = settings.langs.map((lang, index) => ({
-    label: lang.label.trim() === "" ? t("optionsErrorLabel") : undefined,
-    code: !isValidLangCode(lang.lr)
-      ? t("optionsErrorCode")
-      : isDuplicate(lrs, index)
-        ? t("optionsErrorDuplicateLang")
-        : undefined,
-  }));
-
-  const incomplete = [...termErrors, ...langErrors].some((row) =>
-    Object.values(row).some((message) => message !== undefined),
-  );
+  const store = useStore(initial);
+  const { settings, update, reset, flush } = store;
+  const [message, announce] = useState("");
+  const where = useId();
+  const what = useId();
 
   return (
-    <main className="page">
-      <header className="page-head">
-        <h1 className="page-title">{t("optionsHeading")}</h1>
-        <p className="page-lede">{t("optionsLede")}</p>
-        <SaveStatus state={save.state} incomplete={incomplete} onRetry={save.retry} />
+    <div className="page">
+      <header className="top">
+        <div className="brand">
+          <Logo />
+          <h1>{t("optionsHeading")}</h1>
+        </div>
+        <SaveStatus
+          state={store.save}
+          repeated={settings.terms.some((_, index) => duplicateOf(settings.terms, index))}
+          onRetry={() => void flush()}
+        />
       </header>
 
-      <Section
-        heading={t("optionsTermsHeading")}
-        columns={[
-          [t("optionsFieldLabel"), "label"],
-          [t("optionsFieldCount"), "count"],
-          [t("optionsFieldUnit"), "unit"],
-        ]}
-        empty={t("optionsEmptyTerms")}
-        addLabel={t("optionsAddTerm")}
-        isEmpty={settings.terms.length === 0}
-        onAdd={() => setTerms([...settings.terms, { label: "", qdr: "d" }])}
-      >
-        {settings.terms.map((term, index) => {
-          // 壊れた値が storage にあっても編集できるよう、読めない qdr は 1 日として扱う
-          const parts = parseQdr(term.qdr) ?? { unit: "d" as QdrUnit, count: 1 };
-          const errors = termErrors[index]!;
-          return (
-            <Row
-              key={index}
-              index={index}
-              count={settings.terms.length}
-              label={term.label}
-              onMove={(from, to) => setTerms(move(settings.terms, from, to))}
-              onRemove={(i) => setTerms(settings.terms.filter((_, j) => j !== i))}
-            >
-              <Cell name={t("optionsFieldLabel")} span="label" error={errors.label}>
-                {(field) => (
-                  <Input
-                    {...field}
-                    autoComplete="off"
-                    aria-label={t("optionsFieldLabel")}
-                    value={term.label}
-                    onChange={(event) => editTerm(index, { label: event.target.value })}
-                  />
-                )}
-              </Cell>
-              <Cell name={t("optionsFieldCount")} span="count">
-                {(field) => (
-                  <CountInput
-                    {...field}
-                    aria-label={t("optionsFieldCount")}
-                    count={parts.count}
-                    onCount={(count) => editTerm(index, { qdr: formatQdr({ ...parts, count }) })}
-                  />
-                )}
-              </Cell>
-              <Cell name={t("optionsFieldUnit")} span="unit" error={errors.unit}>
-                {(field) => (
-                  <Select
-                    {...field}
-                    aria-label={t("optionsFieldUnit")}
-                    items={UNIT_ITEMS}
-                    value={parts.unit}
-                    onValueChange={(unit: QdrUnit | null) => {
-                      if (unit) editTerm(index, { qdr: formatQdr({ ...parts, unit }) });
-                    }}
-                  />
-                )}
-              </Cell>
-            </Row>
-          );
-        })}
-      </Section>
-
-      <Section
-        heading={t("optionsLangsHeading")}
-        columns={[
-          [t("optionsFieldLabel"), "label"],
-          [t("optionsFieldCode"), "code"],
-        ]}
-        empty={t("optionsEmptyLangs")}
-        addLabel={t("optionsAddLang")}
-        isEmpty={settings.langs.length === 0}
-        onAdd={() => setLangs([...settings.langs, { label: "", lr: "lang_en" }])}
-      >
-        {settings.langs.map((lang, index) => {
-          const errors = langErrors[index]!;
-          return (
-            <Row
-              key={index}
-              index={index}
-              count={settings.langs.length}
-              label={lang.label}
-              onMove={(from, to) => setLangs(move(settings.langs, from, to))}
-              onRemove={(i) => setLangs(settings.langs.filter((_, j) => j !== i))}
-            >
-              <Cell name={t("optionsFieldLabel")} span="label" error={errors.label}>
-                {(field) => (
-                  <Input
-                    {...field}
-                    autoComplete="off"
-                    aria-label={t("optionsFieldLabel")}
-                    value={lang.label}
-                    onChange={(event) => editLang(index, { label: event.target.value })}
-                  />
-                )}
-              </Cell>
-              <Cell name={t("optionsFieldCode")} span="code" error={errors.code}>
-                {(field) => (
-                  <Input
-                    {...field}
-                    // 言語コードは綴り確認の対象ではない。候補は datalist が出す
-                    autoComplete="off"
-                    spellCheck={false}
-                    aria-label={t("optionsFieldCode")}
-                    list="lang-codes"
-                    value={lang.lr}
-                    onChange={(event) => editLang(index, { lr: event.target.value.trim() })}
-                  />
-                )}
-              </Cell>
-            </Row>
-          );
-        })}
-      </Section>
-
-      <datalist id="lang-codes">
-        {LANG_SUGGESTIONS.map((code) => (
-          <option key={code} value={code} />
-        ))}
-      </datalist>
-
-      <section className="section">
-        <h2 className="section-heading">{t("optionsCardHeading")}</h2>
-        <Switch
-          label={t("optionsShowLangs")}
-          checked={settings.showLangs}
-          onCheckedChange={(showLangs) => update({ ...settings, showLangs })}
-        />
-        <Switch
-          label={t("optionsShowQuery")}
-          checked={settings.showQuery}
-          onCheckedChange={(showQuery) => update({ ...settings, showQuery })}
-        />
-      </section>
-
-      <section className="section">
-        <h2 className="section-heading">{t("optionsPlacementHeading")}</h2>
-        <PlacementChoice
-          value={settings.placement}
-          onChange={(placement: Placement) => update({ ...settings, placement })}
-        />
-      </section>
-
-      <section className="section">
-        <h2 className="section-heading">{t("optionsAppearanceHeading")}</h2>
-        <div className="cell-theme">
-          <Select
-            label={t("optionsThemeLabel")}
-            description={t("optionsThemeDescription")}
-            items={THEME_ITEMS}
-            value={settings.theme}
-            onValueChange={(theme: ThemePreference | null) => {
-              if (!theme) return;
-              // 保存を待たずに見た目を切り替える
-              applyTheme(theme);
-              update({ ...settings, theme });
-            }}
+      <main>
+        <section className="where" aria-labelledby={where}>
+          <h2 id={where}>{t("optionsPlacementHeading")}</h2>
+          <Segmented
+            label={t("optionsPlacementHeading")}
+            value={settings.placement}
+            options={PLACEMENTS.map((value) => ({ value, label: PLACEMENT_TEXT[value].name }))}
+            onChange={(placement) => update({ placement })}
           />
-        </div>
-      </section>
+          <p className="note" aria-live="polite">
+            {PLACEMENT_TEXT[settings.placement].detail}
+          </p>
+        </section>
 
-      <footer className="page-foot">
-        <Button
-          variant="secondary"
-          size="sm"
-          onClick={() => {
-            const next = defaultSettings();
-            applyTheme(next.theme);
-            update(next);
-          }}
-        >
-          {t("optionsReset")}
-        </Button>
+        <Scene settings={toSettings(settings)} />
+
+        <section aria-labelledby={what}>
+          <div className="what">
+            <h2 id={what}>{t("optionsItemsHeading")}</h2>
+            <p className="note">{t("optionsItemsHint")}</p>
+          </div>
+          <div className="bands">
+            <Terms store={store} announce={announce} />
+            <Langs store={store} announce={announce} />
+            <Social store={store} announce={announce} />
+            <Band
+              name={t("moreFilters")}
+              shown={settings.showQuery}
+              onShow={(showQuery) => update({ showQuery })}
+            >
+              <p className="none">{t("optionsMoreDetail")}</p>
+            </Band>
+          </div>
+        </section>
+      </main>
+
+      <footer className="foot">
+        <span className="note" aria-hidden="true">
+          {t("optionsThemeLabel")}
+        </span>
+        <Segmented
+          label={t("optionsThemeLabel")}
+          value={settings.theme}
+          options={THEMES.map((value) => ({ value, label: THEME_NAME[value] }))}
+          onChange={(theme) => update({ theme })}
+        />
+        <ResetButton undo={store.undo} reset={reset} />
       </footer>
-    </main>
+
+      <p className="sr-only" role="status">
+        {message}
+      </p>
+    </div>
   );
 }
