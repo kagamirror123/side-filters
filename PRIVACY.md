@@ -2,7 +2,7 @@
 
 Last updated: 2026-12-27
 
-**Side Filters for Google Search** — how your data is handled.
+**Quick Filter for Google Search** — how your data is handled.
 
 - The developer does not collect browsing history, personal data, or any other user data.
 - Your settings are stored through Chrome Sync (`chrome.storage.sync`): the times and languages
@@ -18,7 +18,7 @@ Source code: https://github.com/kagamirror123/side-filters (MIT)
 
 ---
 
-**Side Filters for Google Search** のデータの扱いです。
+**Quick Filter for Google Search** のデータの扱いです。
 
 最終更新: 2026-12-27
 

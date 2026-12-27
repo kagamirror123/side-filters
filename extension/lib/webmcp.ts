@@ -57,7 +57,7 @@ export function registerTools(tools: PageTool[], signal: AbortSignal): void {
         { name, description, inputSchema, annotations, execute },
         { signal },
       ))().catch((error: unknown) => {
-      console.warn(`Side Filters: could not register the WebMCP tool ${name}`, error);
+      console.warn(`Quick Filter: could not register the WebMCP tool ${name}`, error);
     });
   }
 }

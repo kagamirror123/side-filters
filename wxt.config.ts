@@ -11,6 +11,7 @@ export default defineConfig({
   manifest: {
     // ストア公開で英語を既定にするため、名前と説明は _locales から引く
     name: "__MSG_extName__",
+    short_name: "__MSG_extShortName__",
     description: "__MSG_extDescription__",
     default_locale: "en",
     // 設定は chrome.storage.sync。ホスト権限は content script の matches (google.com) だけで足りる

@@ -49,12 +49,12 @@ describe("Card 期間の選択状態", () => {
   it("期間指定なしなら「全期間」だけが選択中", () => {
     show(BASE);
     expect(option("Any time").getAttribute("aria-current")).toBe("true");
-    expect(option("Week").getAttribute("aria-current")).toBeNull();
+    expect(option("1 week").getAttribute("aria-current")).toBeNull();
   });
 
   it("プリセットの qdr はその控えが選択中", () => {
     show(`${BASE}&tbs=qdr:w`);
-    expect(selected()).toEqual(["Week"]);
+    expect(selected()).toEqual(["1 week"]);
   });
 
   it("倍数付きの qdr も一致する", () => {
@@ -85,7 +85,7 @@ describe("Card 期間の選択状態", () => {
     show(BASE, { terms: [], langs: [] });
     expect(option("Any time")).toBeTruthy();
     expect(option("Any language")).toBeTruthy();
-    expect(screen.queryByRole("link", { name: "Week" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "1 week" })).toBeNull();
   });
 });
 
@@ -105,7 +105,7 @@ describe("Card 言語の選択状態", () => {
 describe("Card のリンク先", () => {
   it("期間だけ差し替え、他のパラメータは残す", () => {
     show(`${BASE}&tbs=qdr:d,sbd:1&start=20`);
-    const url = new URL(option("Week").href);
+    const url = new URL(option("1 week").href);
     expect(url.searchParams.get("tbs")).toBe("qdr:w,sbd:1");
     expect(url.searchParams.get("q")).toBe("typescript");
     expect(url.searchParams.get("hl")).toBe("ja");

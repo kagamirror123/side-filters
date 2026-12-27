@@ -1,18 +1,22 @@
 {
   "extName": {
-    "message": "Side Filters for Google Search",
+    "message": "Quick Filter for Google Search™ – Date, Language, No Social",
     "description": "Extension name shown in the store and in chrome://extensions"
   },
+  "extShortName": {
+    "message": "Quick Filter",
+    "description": "場所が狭いときに使う短い名前（12 字以内）"
+  },
   "extDescription": {
-    "message": "One-click time, language and search-term filters beside your Google Search results.",
+    "message": "Filter Google search results in one click: by date, by language, or without social media sites. No tracking, no ads.",
     "description": "Short description shown in the store and in chrome://extensions"
   },
   "cardLabel": {
-    "message": "Side Filters",
+    "message": "Quick Filter",
     "description": "Accessible name of the whole card"
   },
   "openSettings": {
-    "message": "Side Filters settings",
+    "message": "Quick Filter settings",
     "description": "Tooltip and accessible name of the gear button on the card"
   },
   "sectionTerms": {
@@ -32,7 +36,7 @@
     "description": "Leading option that clears the language filter"
   },
   "optionsHeading": {
-    "message": "Side Filters",
+    "message": "Quick Filter",
     "description": "Heading of the settings page"
   },
   "optionsFieldCount": {
@@ -200,22 +204,6 @@
         "example": "months"
       }
     }
-  },
-  "termOneHour": {
-    "message": "Hour",
-    "description": "数が 1 の期間の名前。英語は 1.x と同じく数を付けない"
-  },
-  "termOneWeek": {
-    "message": "Week",
-    "description": "数が 1 の期間の名前。英語は 1.x と同じく数を付けない"
-  },
-  "termOneMonth": {
-    "message": "Month",
-    "description": "数が 1 の期間の名前。英語は 1.x と同じく数を付けない"
-  },
-  "termOneYear": {
-    "message": "Year",
-    "description": "数が 1 の期間の名前。英語は 1.x と同じく数を付けない"
   },
   "unitHours": {
     "message": "hours",

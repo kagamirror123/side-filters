@@ -54,20 +54,8 @@ export function unitName(unit: QdrUnit, count: number): string {
 
 /** 期間の名前。数と単位から決まる。1日だけは Google の呼び方に合わせて「24時間」と出す */
 export function lengthName({ count, unit }: QdrParts): string {
-  const t = browser.i18n.getMessage;
-  if (count > 1) return t("termName", [String(count), unitName(unit, count)]);
-  switch (unit) {
-    case "h":
-      return t("termOneHour");
-    case "d":
-      return lengthName({ count: 24, unit: "h" });
-    case "w":
-      return t("termOneWeek");
-    case "m":
-      return t("termOneMonth");
-    case "y":
-      return t("termOneYear");
-  }
+  if (count === 1 && unit === "d") return lengthName({ count: 24, unit: "h" });
+  return browser.i18n.getMessage("termName", [String(count), unitName(unit, count)]);
 }
 
 /** qdr の名前。読めない値はそのまま返す */

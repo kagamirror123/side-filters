@@ -20,7 +20,7 @@ describe("Bar", () => {
     expect(screen.getByRole("list", { name: "Language" })).toBeTruthy();
     expect(screen.getByRole("link", { name: "No social" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "More filters" })).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Side Filters settings" })).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Quick Filter settings" })).toBeTruthy();
   });
 
   it("「すべて解除」は、何か効いているときだけ出す", () => {

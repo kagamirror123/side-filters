@@ -37,8 +37,8 @@ describe("期間の名前", () => {
   it("数と単位から決まる。1 日は Google と同じく 24 時間と呼ぶ", () => {
     expect(["d", "h", "w", "m6", "y3", "d3"].map(termName)).toEqual([
       "24 hours",
-      "Hour",
-      "Week",
+      "1 hour",
+      "1 week",
       "6 months",
       "3 years",
       "3 days",

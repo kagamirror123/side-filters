@@ -46,8 +46,8 @@ describe("自動保存", () => {
   it("続けて変えたぶんは、まとめて 1 回だけ書く", async () => {
     const writes = countWrites();
     show();
-    await click("Remove “Week”");
-    await click("Remove “Month”");
+    await click("Remove “1 week”");
+    await click("Remove “1 month”");
 
     // 変えた直後はまだ書かない
     expect(writes).not.toHaveBeenCalled();
@@ -61,7 +61,7 @@ describe("自動保存", () => {
   it("待っている間に閉じても、最後の変更を書いてから終わる", async () => {
     const writes = countWrites();
     const view = show();
-    await click("Remove “Week”");
+    await click("Remove “1 week”");
     expect(writes).not.toHaveBeenCalled();
 
     view.unmount();
@@ -72,7 +72,7 @@ describe("自動保存", () => {
   it("タブが隠れたときも、待っている変更をすぐ書く", async () => {
     const writes = countWrites();
     show();
-    await click("Remove “Week”");
+    await click("Remove “1 week”");
     expect(writes).not.toHaveBeenCalled();
 
     window.dispatchEvent(new Event("pagehide"));
@@ -82,7 +82,7 @@ describe("自動保存", () => {
   it("保存が失敗したら理由を出し、やり直せる", async () => {
     const writes = countWrites().mockRejectedValueOnce(new Error("QUOTA_BYTES_PER_ITEM"));
     show();
-    await click("Remove “Week”");
+    await click("Remove “1 week”");
 
     const alert = await screen.findByRole("alert");
     // 失敗したまま「保存しました」とは言わない
@@ -103,7 +103,7 @@ describe("自動保存", () => {
         }),
     );
     show();
-    await click("Remove “Week”");
+    await click("Remove “1 week”");
 
     // 書き込みは始まっているが、まだ終わっていない
     await waitFor(() => expect(writes).toHaveBeenCalledTimes(1));
@@ -131,11 +131,11 @@ describe("期間", () => {
     await click("Add “3 months”");
     expect(chips("Edit")).toEqual([
       "24 hours",
-      "Week",
-      "Month",
+      "1 week",
+      "1 month",
       "3 months",
       "6 months",
-      "Year",
+      "1 year",
       "3 years",
     ]);
     await saved();
@@ -144,7 +144,7 @@ describe("期間", () => {
 
   it("最後の 1 つを外すと空のまま保存され、既定は復活しない", async () => {
     show({ terms: ["w"] });
-    await click("Remove “Week”");
+    await click("Remove “1 week”");
     await saved();
     expect((await loadSettings()).terms).toEqual([]);
     expect(screen.getByText(/No times yet/)).toBeTruthy();
@@ -152,8 +152,8 @@ describe("期間", () => {
 
   it("外したあとは、隣の × にフォーカスが移る", async () => {
     show();
-    await click("Remove “Week”");
-    expect(document.activeElement).toBe(button("Remove “Month”"));
+    await click("Remove “1 week”");
+    expect(document.activeElement).toBe(button("Remove “1 month”"));
   });
 
   /** ピルを押すと開く、直す欄 */
@@ -178,7 +178,7 @@ describe("期間", () => {
   it("ボタンでも並べ替えられる", async () => {
     show({ terms: ["d", "w", "m"] });
     await userEvent.click(editor("24 hours").getByRole("button", { name: "Later", hidden: true }));
-    expect(chips("Edit")).toEqual(["Week", "24 hours", "Month"]);
+    expect(chips("Edit")).toEqual(["1 week", "24 hours", "1 month"]);
     await saved();
     expect((await loadSettings()).terms).toEqual(["w", "d", "m"]);
   });
@@ -191,7 +191,9 @@ describe("期間", () => {
     // 直している欄の中でも伝える
     expect(count.getAttribute("aria-invalid")).toBe("true");
     const reason = document.getElementById(count.getAttribute("aria-describedby")!);
-    expect(reason?.textContent).toBe("“7 days” is the same length as “Week”, so only one is shown");
+    expect(reason?.textContent).toBe(
+      "“7 days” is the same length as “1 week”, so only one is shown",
+    );
     await saved("Saved (repeated times left out)");
     expect((await loadSettings()).terms).toEqual(["w"]);
   });

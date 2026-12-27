@@ -22,8 +22,8 @@ describe("期間と言語", () => {
   it("いつも、どれか 1 つだけが選択中になる", () => {
     for (const [query, name] of [
       ["", "Any time"],
-      ["&tbs=qdr:w", "Week"],
-      ["&tbs=qdr:d7", "Week"], // 書き方が違っても同じ長さ
+      ["&tbs=qdr:w", "1 week"],
+      ["&tbs=qdr:d7", "1 week"], // 書き方が違っても同じ長さ
       ["&tbs=qdr:h5", "5 hours"], // 設定に無い長さ
       ["&tbs=qdr:zz", "Custom range"],
       ["&tbs=cdr:1,cd_min:8/1/2026,cd_max:8/31/2026", "8/1/2026 – 8/31/2026"],

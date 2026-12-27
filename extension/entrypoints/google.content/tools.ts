@@ -108,7 +108,7 @@ export function filteredUrl(
   if (input.exclude_social !== undefined) {
     const on = readBoolean(input.exclude_social, "exclude_social");
     if (on && settings.sites.length === 0) {
-      throw new InputError("No sites are listed in the Side Filters settings.");
+      throw new InputError("No sites are listed in the Quick Filter settings.");
     }
     if (!isBalanced(query)) {
       throw new InputError(
@@ -147,7 +147,7 @@ export function searchTools(settings: () => Settings): PageTool[] {
         sort_by_date: { type: "boolean", description: "Newest first. News tab only." },
         exclude_social: {
           type: "boolean",
-          description: "Leave out the social sites listed in the Side Filters settings.",
+          description: "Leave out the social sites listed in the Quick Filter settings.",
         },
         verbatim: {
           type: "boolean",

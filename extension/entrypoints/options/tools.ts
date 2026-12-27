@@ -133,7 +133,7 @@ export function settingsTools({
   return [
     {
       name: "get_settings",
-      description: "Get the current Side Filters settings.",
+      description: "Get the current Quick Filter settings.",
       properties: {},
       readOnly: true,
       run: () => ({ ok: true, settings: describe(latest()) }),
@@ -141,7 +141,7 @@ export function settingsTools({
     {
       name: "update_settings",
       description:
-        "Change and save Side Filters settings. Only the fields you pass change. " +
+        "Change and save Quick Filter settings. Only the fields you pass change. " +
         "If any field is invalid, nothing changes and the reason is returned.",
       properties: PROPERTIES,
       readOnly: false,
@@ -156,7 +156,7 @@ export function settingsTools({
     {
       name: "reset_settings",
       description:
-        "Restore every Side Filters setting to its default and save. The page then offers Undo.",
+        "Restore every Quick Filter setting to its default and save. The page then offers Undo.",
       properties: {},
       readOnly: false,
       run: () => {

@@ -53,6 +53,7 @@ describe("packaged manifest", () => {
     const m = manifest();
     expect(m.default_locale).toBe("en");
     expect(m.name).toBe("__MSG_extName__");
+    expect(m.short_name).toBe("__MSG_extShortName__");
     expect(m.description).toBe("__MSG_extDescription__");
   });
 

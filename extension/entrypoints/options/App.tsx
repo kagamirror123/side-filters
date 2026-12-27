@@ -162,9 +162,7 @@ function Terms({ store, announce }: { store: Store; announce: Announce }) {
         fields={(index) => {
           const term = terms[index]!;
           // ピルの下の説明は開いた欄に隠れる。直しているのが先の方でも、欄の中で伝える
-          const same = terms.find(
-            (other) => other !== term && lengthKey(other) === lengthKey(term),
-          );
+          const same = terms.find((one) => one !== term && lengthKey(one) === lengthKey(term));
           return (
             <LengthPicker
               length={term}

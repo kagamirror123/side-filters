@@ -1,7 +1,7 @@
-# Side Filters
+# side-filters
 
 Google 検索結果に、期間・言語・検索語で絞り込むボタンを出す Chrome 拡張。
-ストア掲載名は Side Filters for Google Search。
+ストアでの名前は Quick Filter for Google Search（2.0 で Side Filters から変えた。リポジトリの名前とストアの ID は変えていない）。
 
 > 現状: Chrome ウェブストアで公開中（2026-09-09 から）。このブランチは 2.0.0 で、ストアにはまだ出していない。
 > 2026-09-04 のレビュー（[docs/REVIEW.md](docs/REVIEW.md)）で挙がった P1・P2 は対応済み。
