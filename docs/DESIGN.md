@@ -307,7 +307,7 @@ SNS の投稿が並ぶ検索語では、期間で絞ると SNS の割合がさ�
 - `q` に登録サイトの `-site:instagram.com` などを足す。もう 1 度押すと、登録サイトの分だけを消す
 - 登録サイトの `-site:` が**全部**揃っているときだけオンとみなす。オンのとき、その分は除外する語のチップに出さない
 - 一部だけ揃っているときはオフとみなし、`q` にある分は普通の除外語としてチップに出す。押すと足りない分を足す
-- 登録サイトは設定で直せる。既定は instagram.com / linkedin.com / facebook.com / x.com / tiktok.com / threads.net / pinterest.com
+- 登録サイトは設定で直せる。既定は instagram.com / linkedin.com / facebook.com / x.com / tiktok.com / threads.com / pinterest.com
 - 登録サイトが 0 件のときは、ボタンを出さない
 - 引用符が閉じていない検索語では、除外する語と同じ理由で使えない
 

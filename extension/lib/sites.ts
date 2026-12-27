@@ -1,13 +1,13 @@
 // SNS 抜きで外すサイトの読み取り
 
-/** 既定で外すサイト */
+/** 既定で外すサイト。Threads は 2026-12-27 に、投稿の URL が threads.com で、-site:threads.net では残ることを確かめた */
 export const DEFAULT_SITES: readonly string[] = [
   "instagram.com",
   "linkedin.com",
   "facebook.com",
   "x.com",
   "tiktok.com",
-  "threads.net",
+  "threads.com",
   "pinterest.com",
 ];
 
