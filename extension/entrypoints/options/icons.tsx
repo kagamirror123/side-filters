@@ -48,9 +48,9 @@ export function Logo({ size = 28 }: { size?: number }) {
   return (
     <svg viewBox="0 0 128 128" width={size} height={size} aria-hidden="true" focusable="false">
       <rect width="128" height="128" rx="28" fill="#1a73e8" />
-      <rect x="22" y="34" width="34" height="60" rx="8" fill="#fff" opacity="0.55" />
-      <rect x="68" y="34" width="38" height="24" rx="12" fill="#fff" />
-      <rect x="68" y="70" width="38" height="24" rx="12" fill="#fff" opacity="0.55" />
+      <rect x="20" y="28" width="88" height="22" rx="11" fill="#fff" />
+      <rect x="33" y="57" width="62" height="18" rx="9" fill="#a8c7fa" />
+      <rect x="46" y="82" width="36" height="18" rx="9" fill="#a8c7fa" />
     </svg>
   );
 }
