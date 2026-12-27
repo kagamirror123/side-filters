@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { browser } from "wxt/browser";
 import { langName } from "@/lib/langs";
 import {
@@ -10,11 +10,13 @@ import {
 } from "@/lib/settings";
 import { insertByLength, lengthKey, lengthName, suggestions, unitName } from "@/lib/terms";
 import { QDR_UNITS, type QdrParts } from "@/lib/url";
+import { registerTools } from "@/lib/webmcp";
 import { Chips, Offer, type Announce } from "./Chips";
 import { useFocusNext } from "./hooks";
 import { Icon, Logo } from "./icons";
 import { Scene } from "./Scene";
 import { duplicateOf, move, newTerm, toSettings, useStore, type Store } from "./store";
+import { settingsTools } from "./tools";
 import {
   CountInput,
   focusInside,
@@ -345,10 +347,17 @@ function Social({ store, announce }: { store: Store; announce: Announce }) {
 
 export function App({ initial }: { initial: Settings }) {
   const store = useStore(initial);
-  const { settings, update, reset, flush } = store;
+  const { settings, latest, update, reset, flush } = store;
   const [message, announce] = useState("");
   const where = useId();
   const what = useId();
+
+  // AI に渡す道具（WebMCP）。対応していないブラウザでは何も起きない
+  useEffect(() => {
+    const controller = new AbortController();
+    registerTools(settingsTools({ latest, update, reset, flush }), controller.signal);
+    return () => controller.abort();
+  }, [latest, update, reset, flush]);
 
   return (
     <div className="page">

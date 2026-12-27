@@ -5,9 +5,11 @@ import { createPlacement, type Placement } from "@/lib/lifecycle";
 import { attachHost, rhsColumns, type Slot } from "@/lib/placement";
 import { loadSettings, watchSettings, type Settings } from "@/lib/settings";
 import { detectTheme, isTransparent } from "@/lib/theme";
+import { registerTools } from "@/lib/webmcp";
 import { Bar } from "./Bar";
 import { Card } from "./Card";
 import css from "./style.css?inline";
+import { searchTools } from "./tools";
 
 /**
  * 全幅の枠の grid-column。端から端までのものと、左右の余白の列を空けるものがある。
@@ -264,6 +266,10 @@ export default defineContentScript({
       }),
     );
     ctx.onInvalidated(placement.dispose);
+    registerTools(
+      searchTools(() => settings),
+      ctx.signal,
+    );
 
     update();
   },
