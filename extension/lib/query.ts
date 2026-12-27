@@ -15,19 +15,42 @@ function toToken(raw: string): Token {
   return { raw, value: negated ? raw.slice(1) : raw, negated };
 }
 
-/** 引用符の中の空白では区切らずに、検索語をトークンへ分ける */
+/** start にある ( を閉じる ) があるか。引用符の中の括弧は数えない */
+function closes(query: string, start: number): boolean {
+  let depth = 0;
+  let quoted = false;
+  for (const char of query.slice(start)) {
+    if (char === '"') quoted = !quoted;
+    else if (!quoted && char === "(") depth += 1;
+    else if (!quoted && char === ")") {
+      depth -= 1;
+      if (depth === 0) return true;
+    }
+  }
+  return false;
+}
+
+/**
+ * 検索語をトークンへ分ける。引用符と括弧の中の空白では区切らない。
+ * -(a b) を分けると、片方だけを外したときに「除く語」が「探す語」に変わる。
+ * 閉じていない ( は :( のようなただの文字とみなす
+ */
 export function tokenize(query: string): Token[] {
   const tokens: Token[] = [];
   let current = "";
   let quoted = false;
+  let depth = 0;
 
-  for (const char of query) {
+  for (let i = 0; i < query.length; i += 1) {
+    const char = query[i]!;
     if (char === '"') {
       quoted = !quoted;
       current += char;
       continue;
     }
-    if (!quoted && /\s/.test(char)) {
+    if (!quoted && char === "(" && (depth > 0 || closes(query, i))) depth += 1;
+    if (!quoted && char === ")" && depth > 0) depth -= 1;
+    if (!quoted && depth === 0 && /\s/.test(char)) {
       if (current !== "") {
         tokens.push(toToken(current));
         current = "";
@@ -160,25 +183,27 @@ export function clearQuery(query: string): string {
 /**
  * フレーズを使えるか、使えないならなぜか。
  * - single: 1 語だけ。囲んでも「完全一致」とほぼ同じことしかせず、控えが重複する
- * - unsupported: 演算子・グループ化・既存の引用符があり、囲み方が一通りに決まらない
+ * - unsupported: 演算子・グループ化・既存の引用符があり、囲み方が一通りに決まらない。
+ *   引用句の中に "-webkit-box" のような語があるときも、外すと除外や演算子に変わるので使えない
  */
 export type PhraseAvailability = "ok" | "single" | "unsupported";
+
+/** 引用符で囲んでも外しても意味が変わらない、ただの語だけか */
+function isPlain(tokens: Token[]): boolean {
+  return tokens.every(
+    ({ value, negated }) => !negated && !/[":()]/.test(value) && value !== "OR" && value !== "|",
+  );
+}
 
 export function phraseAvailability(query: string): PhraseAvailability {
   if (!isBalanced(query)) return "unsupported";
   const positives = tokenize(query).filter((token) => !token.negated);
   if (positives.length === 0) return "unsupported";
   // すでに囲まれていれば、外すために触れる必要がある
-  if (positives.length === 1 && isQuoted(positives[0]!.value)) return "ok";
-  const clean = positives.every(
-    (token) =>
-      !token.value.includes('"') &&
-      !token.value.includes(":") &&
-      !/[()]/.test(token.value) &&
-      token.value !== "OR" &&
-      token.value !== "|",
-  );
-  if (!clean) return "unsupported";
+  if (positives.length === 1 && isQuoted(positives[0]!.value)) {
+    return isPlain(tokenize(positives[0]!.value.slice(1, -1))) ? "ok" : "unsupported";
+  }
+  if (!isPlain(positives)) return "unsupported";
   return positives.length === 1 ? "single" : "ok";
 }
 

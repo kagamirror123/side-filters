@@ -38,6 +38,14 @@ describe("tokenize", () => {
   it("連続した空白や前後の空白を落とす", () => {
     expect(tokenize("  a   b  ").map((t) => t.raw)).toEqual(["a", "b"]);
   });
+  it("括弧の中の空白では区切らない。閉じていない括弧はただの文字", () => {
+    expect(tokenize("news -(sports music) x").map((t) => t.raw)).toEqual([
+      "news",
+      "-(sports music)",
+      "x",
+    ]);
+    expect(tokenize("sad :( -foo").map((t) => t.raw)).toEqual(["sad", ":(", "-foo"]);
+  });
   it("空文字はトークンなし", () => {
     expect(tokenize("")).toEqual([]);
   });
@@ -232,6 +240,17 @@ describe("SNS 抜き（サイトの除外）", () => {
 });
 
 describe("clearQuery", () => {
+  it("外すと意味が変わる引用句には触らない", () => {
+    for (const query of ['"git push --force"', '"-webkit-box"', '"a OR b"', '"site:x.com foo"']) {
+      expect(phraseAvailability(query)).toBe("unsupported");
+      expect(clearQuery(query)).toBe(query);
+    }
+    expect(clearQuery('"-webkit-box" -foo')).toBe('"-webkit-box"');
+  });
+  it("括弧でまとめた除外は、まとめて外す", () => {
+    expect(clearQuery("news -(sports music)")).toBe("news");
+    expect(removeExclusion("news -(sports music)", "(sports music)")).toBe("news");
+  });
   it("除外とフレーズをまとめて外す", () => {
     expect(clearQuery('"machine learning" -foo -site:x.com')).toBe("machine learning");
   });
